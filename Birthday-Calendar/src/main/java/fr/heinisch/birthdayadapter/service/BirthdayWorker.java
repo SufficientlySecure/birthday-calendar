@@ -474,7 +474,7 @@ public class BirthdayWorker extends Worker {
         return existingUids;
     }
 
-    private Map<String, List<String>> getRawContactGroupTitles(ContentResolver contentResolver) {
+    Map<String, List<String>> getRawContactGroupTitles(ContentResolver contentResolver) {
         Map<String, String> groupIdToTitleMap = new HashMap<>();
         final String[] groupProjection = {ContactsContract.Groups._ID, ContactsContract.Groups.TITLE};
         final String groupSelection = ContactsContract.Groups.DELETED + " = 0";
