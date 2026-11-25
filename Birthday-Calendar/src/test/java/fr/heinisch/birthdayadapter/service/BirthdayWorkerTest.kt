@@ -128,7 +128,7 @@ class BirthdayWorkerTest {
                 eq(ContactsContract.Data.CONTENT_URI),
                 any(),
                 any(),
-                match { it != null && it.contains(ContactsContract.CommonDataKinds.Event.CONTENT_ITEM_TYPE) },
+                match { it.contains(ContactsContract.CommonDataKinds.Event.CONTENT_ITEM_TYPE) },
                 any()
             )
         } returns eventsCursor

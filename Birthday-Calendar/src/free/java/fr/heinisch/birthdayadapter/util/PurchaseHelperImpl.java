@@ -276,8 +276,9 @@ public class PurchaseHelperImpl implements IPurchaseHelper {
                         .build();
                 billingClient.acknowledgePurchase(acknowledgePurchaseParams, billingResult -> {
                     Log.d(Constants.TAG, "handlePurchase: Acknowledge response: " + billingResult.getResponseCode());
-                    if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK) {
-                        Log.i(Constants.TAG, "handlePurchase: Purchase acknowledged successfully. Unlocking full version.");
+                    if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK ||
+                            billingResult.getResponseCode() == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) {
+                        Log.i(Constants.TAG, "handlePurchase: Purchase acknowledged or already owned. Unlocking full version.");
                         unlockFullVersion(context);
                     } else {
                         Log.e(Constants.TAG, "handlePurchase: Error acknowledging purchase: " + billingResult.getResponseCode() + " - " + billingResult.getDebugMessage());
@@ -339,10 +340,13 @@ public class PurchaseHelperImpl implements IPurchaseHelper {
 
         if (activity != null) {
             final Activity act = activity;
-            Log.d(Constants.TAG, "unlockFullVersion: Recreating activity to apply changes.");
+            Log.d(Constants.TAG, "unlockFullVersion: Restarting activity to preferences tab.");
             act.runOnUiThread(() -> {
                 if (!act.isFinishing() && !act.isDestroyed()) {
-                    act.recreate();
+                    android.content.Intent intent = act.getIntent();
+                    intent.putExtra("selected_tab_index", 1); // 1 = Preferences/Settings tab
+                    act.finish();
+                    act.startActivity(intent);
                 }
             });
         }

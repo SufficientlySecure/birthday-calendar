@@ -137,11 +137,14 @@ class BaseActivity : AppCompatActivity() {
             getString(R.string.app_name)
         }
 
+        val initialTab = intent.getIntExtra("selected_tab_index", 0)
+
         setContent {
             BirthdayAdapterTheme {
                 MainScreen(
                     title = title,
-                    activity = this
+                    activity = this,
+                    initialTabIndex = initialTab
                 )
             }
         }
@@ -258,7 +261,8 @@ private class ViewPagerAdapter(fa: FragmentActivity) : FragmentStateAdapter(fa) 
 @Composable
 private fun MainScreen(
     title: String,
-    activity: FragmentActivity
+    activity: FragmentActivity,
+    initialTabIndex: Int = 0
 ) {
     var isSyncing by remember { mutableStateOf(false) }
 
@@ -280,7 +284,7 @@ private fun MainScreen(
         stringResource(R.string.tab_about)
     )
 
-    var selectedTabIndex by remember { mutableIntStateOf(0) }
+    var selectedTabIndex by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(initialTabIndex) }
 
     Scaffold(
         topBar = {
