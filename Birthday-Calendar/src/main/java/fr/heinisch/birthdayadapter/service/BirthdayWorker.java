@@ -553,7 +553,7 @@ public class BirthdayWorker extends Worker {
         return accountsMap;
     }
 
-    private Cursor getContactsEvents(Context context, ContentResolver contentResolver) throws OperationCanceledException {
+    Cursor getContactsEvents(Context context, ContentResolver contentResolver) throws OperationCanceledException {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
             Log.e(Constants.TAG, "Missing READ_CONTACTS permission!");
             return null;
