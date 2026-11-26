@@ -106,7 +106,11 @@ public class BirthdayWorker extends Worker {
         }
 
         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2) {
-            setForegroundAsync(getForegroundInfo());
+            try {
+                setForegroundAsync(getForegroundInfo());
+            } catch (Exception e) {
+                Log.w(Constants.TAG, "Failed to set foreground service info for worker", e);
+            }
         }
 
         final boolean shouldShowSpinner = ACTION_SYNC.equals(action) || ACTION_FORCE_RESYNC.equals(action) || ACTION_CHANGE_COLOR.equals(action);
