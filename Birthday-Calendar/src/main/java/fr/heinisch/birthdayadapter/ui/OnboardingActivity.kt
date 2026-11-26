@@ -113,7 +113,7 @@ class OnboardingActivity : ComponentActivity() {
         }
     }
 
-    private fun areAllPermissionsGranted(): Boolean {
+    fun areAllPermissionsGranted(): Boolean {
         for (permission in REQUIRED_PERMISSIONS) {
             if (ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED) {
                 return false
@@ -122,7 +122,7 @@ class OnboardingActivity : ComponentActivity() {
         return true
     }
 
-    private fun activateAdapterIfNeeded() {
+    fun activateAdapterIfNeeded() {
         val accountHelper = AccountHelper(this)
         if (!accountHelper.isAccountActivated()) {
             Thread {
