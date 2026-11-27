@@ -171,6 +171,35 @@ class OnboardingTest {
     }
 
     @Test
+    fun testOnboardingTriggersSyncWhenAccountAlreadyActivated() {
+        val config = androidx.work.Configuration.Builder()
+            .setExecutor(java.util.concurrent.Executors.newSingleThreadExecutor())
+            .build()
+        try {
+            androidx.work.WorkManager.initialize(context, config)
+        } catch (_: IllegalStateException) {
+            // Already initialized
+        }
+
+        val accountHelper = AccountHelper(context)
+        // Manually activate account first
+        accountHelper.addAccountAndSync()
+        assertTrue(accountHelper.isAccountActivated())
+
+        val activity = Robolectric.buildActivity(OnboardingActivity::class.java).create().get()
+        activity.activateAdapterIfNeeded()
+        Thread.sleep(500)
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+
+        // Verify differential_sync work request is enqueued despite account already being active
+        val workInfos = androidx.work.WorkManager.getInstance(context)
+            .getWorkInfosForUniqueWork("differential_sync")
+            .get()
+        org.junit.Assert.assertNotNull(workInfos)
+        org.junit.Assert.assertEquals(1, workInfos.size)
+    }
+
+    @Test
     fun testFinishOnboardingSetsPreference() {
         val activity = Robolectric.buildActivity(OnboardingActivity::class.java).create().get()
         activity.finishOnboarding()

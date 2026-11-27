@@ -63,8 +63,7 @@ class AccountHelper(private val mContext: Context) {
                     putString(AccountManager.KEY_ACCOUNT_TYPE, account.type)
                 }
             } else {
-                Log.e(Constants.TAG, "Failed to add account explicitly.")
-                return null
+                Log.w(Constants.TAG, "Failed to add account explicitly or account already exists.")
             }
         } else {
             Log.d(Constants.TAG, "Account already exists.")

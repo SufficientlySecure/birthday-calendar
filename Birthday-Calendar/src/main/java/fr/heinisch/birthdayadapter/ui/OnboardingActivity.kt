@@ -124,14 +124,12 @@ class OnboardingActivity : ComponentActivity() {
 
     fun activateAdapterIfNeeded() {
         val accountHelper = AccountHelper(this)
-        if (!accountHelper.isAccountActivated()) {
-            Thread {
-                accountHelper.addAccountAndSync()
-            }.start()
-
-            val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-            prefs.edit { putBoolean(getString(R.string.pref_enabled_key), true) }
+        java.util.concurrent.Executors.newSingleThreadExecutor().execute {
+            accountHelper.addAccountAndSync()
         }
+
+        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+        prefs.edit { putBoolean(getString(R.string.pref_enabled_key), true) }
     }
 
     fun finishOnboarding() {
