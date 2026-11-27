@@ -1,24 +1,300 @@
 package fr.heinisch.birthdayadapter.service
 
+import android.Manifest
+import android.app.Application
+import android.content.ContentProvider
+import android.content.ContentResolver
+import android.content.ContentUris
+import android.content.ContentValues
 import android.content.Context
+import android.database.Cursor
+import android.database.MatrixCursor
+import android.net.Uri
+import android.provider.BaseColumns
 import android.provider.CalendarContract
+import android.provider.ContactsContract
+import androidx.preference.PreferenceManager
 import androidx.test.core.app.ApplicationProvider
+import androidx.work.Configuration
+import androidx.work.ListenableWorker
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import androidx.work.workDataOf
+import fr.heinisch.birthdayadapter.R
+import fr.heinisch.birthdayadapter.provider.BirthdayAdapterContract
+import fr.heinisch.birthdayadapter.provider.BirthdayAdapterProvider
+import fr.heinisch.birthdayadapter.util.AccountHelper
 import fr.heinisch.birthdayadapter.util.CalendarHelper
+import fr.heinisch.birthdayadapter.util.VersionHelper
+import io.mockk.every
+import io.mockk.mockk
+import java.util.Calendar
+import java.util.Date
+import java.util.TimeZone
+import java.util.concurrent.Executors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class BirthdayWorkerTest {
 
+    private class FakeCalendarProvider : ContentProvider() {
+        private var nextCalId = 1L
+        private var nextEventId = 1L
+        private var nextReminderId = 1L
+        val calendars = mutableListOf<Pair<Long, ContentValues>>()
+        val events = mutableListOf<Pair<Long, ContentValues>>()
+        val reminders = mutableListOf<Pair<Long, ContentValues>>()
+
+        override fun onCreate(): Boolean = true
+
+        override fun query(
+            uri: Uri,
+            projection: Array<out String>?,
+            selection: String?,
+            selectionArgs: Array<out String>?,
+            sortOrder: String?
+        ): Cursor {
+            return when (uri.path) {
+                CalendarContract.Calendars.CONTENT_URI.path -> {
+                    val cols = projection ?: arrayOf(BaseColumns._ID)
+                    MatrixCursor(cols).apply {
+                        for ((id, values) in calendars) {
+                            val row = cols.map { col ->
+                                if (col == BaseColumns._ID) id else values.get(col)
+                            }.toTypedArray()
+                            addRow(row)
+                        }
+                    }
+                }
+                CalendarContract.Events.CONTENT_URI.path -> {
+                    val cols = projection ?: arrayOf(CalendarContract.Events.UID_2445)
+                    MatrixCursor(cols).apply {
+                        for ((id, values) in events) {
+                            val row = cols.map { col ->
+                                if (col == BaseColumns._ID) id else values.get(col)
+                            }.toTypedArray()
+                            addRow(row)
+                        }
+                    }
+                }
+                else -> MatrixCursor(projection ?: arrayOf(BaseColumns._ID))
+            }
+        }
+
+        override fun getType(uri: Uri): String? = null
+
+        override fun insert(uri: Uri, values: ContentValues?): Uri {
+            val cv = ContentValues(values ?: ContentValues())
+            return when (uri.path) {
+                CalendarContract.Calendars.CONTENT_URI.path -> {
+                    val id = nextCalId++
+                    calendars.add(id to cv)
+                    ContentUris.withAppendedId(CalendarContract.Calendars.CONTENT_URI, id)
+                }
+                CalendarContract.Events.CONTENT_URI.path -> {
+                    val id = nextEventId++
+                    events.add(id to cv)
+                    ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id)
+                }
+                CalendarContract.Reminders.CONTENT_URI.path -> {
+                    val id = nextReminderId++
+                    reminders.add(id to cv)
+                    ContentUris.withAppendedId(CalendarContract.Reminders.CONTENT_URI, id)
+                }
+                else -> uri
+            }
+        }
+
+        override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int {
+            return when (uri.path) {
+                CalendarContract.Calendars.CONTENT_URI.path -> {
+                    val count = calendars.size
+                    calendars.clear()
+                    events.clear()
+                    reminders.clear()
+                    count
+                }
+                CalendarContract.Events.CONTENT_URI.path -> {
+                    if (selection != null && selection.contains(CalendarContract.Events.UID_2445) && selectionArgs != null && selectionArgs.isNotEmpty()) {
+                        val targetUid = selectionArgs[0]
+                        val removedEventIds = events.filter { it.second.getAsString(CalendarContract.Events.UID_2445) == targetUid }.map { it.first }.toSet()
+                        events.removeAll { it.first in removedEventIds }
+                        reminders.removeAll { it.second.getAsLong(CalendarContract.Reminders.EVENT_ID) in removedEventIds }
+                        removedEventIds.size
+                    } else {
+                        val count = events.size
+                        events.clear()
+                        reminders.clear()
+                        count
+                    }
+                }
+                else -> 0
+            }
+        }
+
+        override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int {
+            val path = uri.path ?: return 0
+            if (path.startsWith("${CalendarContract.Calendars.CONTENT_URI.path}/")) {
+                val targetId = uri.lastPathSegment?.toLongOrNull() ?: return 0
+                var updated = 0
+                for ((id, cv) in calendars) {
+                    if (id == targetId && values != null) {
+                        cv.putAll(values)
+                        updated++
+                    }
+                }
+                return updated
+            }
+            return 0
+        }
+    }
+
+    private class FakeContactsProvider : ContentProvider() {
+        data class FakeEvent(
+            val id: String,
+            val displayName: String,
+            val lookupKey: String,
+            val startDate: String,
+            val type: Int,
+            val label: String?,
+            val rawContactId: String
+        )
+
+        val groups = mutableListOf<Pair<String, String>>() // id -> title
+        val memberships = mutableListOf<Pair<String, String>>() // rawContactId -> groupId
+        val rawContacts = mutableListOf<Triple<String, String, String>>() // id, name, type
+        val events = mutableListOf<FakeEvent>()
+        val structuredNames = mutableMapOf<String, Pair<String?, String?>>() // lookupKey -> (given, family)
+
+        override fun onCreate(): Boolean = true
+
+        override fun query(
+            uri: Uri,
+            projection: Array<out String>?,
+            selection: String?,
+            selectionArgs: Array<out String>?,
+            sortOrder: String?
+        ): Cursor {
+            val path = uri.path ?: ""
+            return when {
+                path == ContactsContract.Groups.CONTENT_URI.path -> {
+                    MatrixCursor(arrayOf(ContactsContract.Groups._ID, ContactsContract.Groups.TITLE)).apply {
+                        for ((id, title) in groups) {
+                            addRow(arrayOf<Any?>(id, title))
+                        }
+                    }
+                }
+                path == ContactsContract.RawContacts.CONTENT_URI.path -> {
+                    MatrixCursor(arrayOf(
+                        ContactsContract.RawContacts._ID,
+                        ContactsContract.RawContacts.ACCOUNT_NAME,
+                        ContactsContract.RawContacts.ACCOUNT_TYPE
+                    )).apply {
+                        for ((id, name, type) in rawContacts) {
+                            addRow(arrayOf<Any?>(id, name, type))
+                        }
+                    }
+                }
+                path == ContactsContract.Data.CONTENT_URI.path -> {
+                    val mimeType = selectionArgs?.firstOrNull()
+                    if (mimeType == ContactsContract.CommonDataKinds.GroupMembership.CONTENT_ITEM_TYPE) {
+                        MatrixCursor(arrayOf(
+                            ContactsContract.Data.RAW_CONTACT_ID,
+                            ContactsContract.CommonDataKinds.GroupMembership.GROUP_ROW_ID
+                        )).apply {
+                            for ((rawId, grpId) in memberships) {
+                                addRow(arrayOf<Any?>(rawId, grpId))
+                            }
+                        }
+                    } else {
+                        MatrixCursor(arrayOf(
+                            BaseColumns._ID,
+                            ContactsContract.Data.DISPLAY_NAME,
+                            ContactsContract.Data.LOOKUP_KEY,
+                            ContactsContract.CommonDataKinds.Event.START_DATE,
+                            ContactsContract.CommonDataKinds.Event.TYPE,
+                            ContactsContract.CommonDataKinds.Event.LABEL,
+                            ContactsContract.Data.RAW_CONTACT_ID
+                        )).apply {
+                            for (e in events) {
+                                addRow(arrayOf<Any?>(e.id, e.displayName, e.lookupKey, e.startDate, e.type, e.label, e.rawContactId))
+                            }
+                        }
+                    }
+                }
+                path.contains("/contacts/lookup/") -> {
+                    val segments = uri.pathSegments
+                    val lookupIdx = segments.indexOf("lookup")
+                    val lookupKey = if (lookupIdx >= 0 && lookupIdx + 1 < segments.size) segments[lookupIdx + 1] else ""
+                    val namePair = structuredNames[lookupKey]
+                    MatrixCursor(arrayOf(
+                        ContactsContract.CommonDataKinds.StructuredName.GIVEN_NAME,
+                        ContactsContract.CommonDataKinds.StructuredName.FAMILY_NAME
+                    )).apply {
+                        if (namePair != null) {
+                            addRow(arrayOf<Any?>(namePair.first, namePair.second))
+                        }
+                    }
+                }
+                else -> MatrixCursor(projection ?: arrayOf(BaseColumns._ID))
+            }
+        }
+
+        override fun getType(uri: Uri): String? = null
+        override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+        override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
+        override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int = 0
+    }
+
     private lateinit var context: Context
+    private lateinit var fakeCalendarProvider: FakeCalendarProvider
+    private lateinit var fakeContactsProvider: FakeContactsProvider
 
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
+        shadowOf(context as Application).grantPermissions(
+            Manifest.permission.GET_ACCOUNTS,
+            Manifest.permission.READ_CONTACTS,
+            Manifest.permission.READ_CALENDAR,
+            Manifest.permission.WRITE_CALENDAR
+        )
+        PreferenceManager.getDefaultSharedPreferences(context).edit().clear().commit()
+        context.getSharedPreferences("sync_status_prefs", Context.MODE_PRIVATE).edit().clear().commit()
+        VersionHelper.setFullVersionUnlocked(context, false)
+
+        Robolectric.buildContentProvider(BirthdayAdapterProvider::class.java)
+            .create(BirthdayAdapterContract.CONTENT_AUTHORITY)
+        fakeCalendarProvider = Robolectric.buildContentProvider(FakeCalendarProvider::class.java)
+            .create(CalendarContract.AUTHORITY)
+            .get()
+        fakeContactsProvider = Robolectric.buildContentProvider(FakeContactsProvider::class.java)
+            .create(ContactsContract.AUTHORITY)
+            .get()
+
+        val config = Configuration.Builder()
+            .setExecutor(Executors.newSingleThreadExecutor())
+            .build()
+        try {
+            WorkManager.initialize(context, config)
+        } catch (_: IllegalStateException) {
+            // Already initialized
+        }
+    }
+
+    private fun createWorker(action: String?): BirthdayWorker {
+        val params = mockk<WorkerParameters>(relaxed = true)
+        every { params.inputData } returns if (action != null) workDataOf(BirthdayWorker.ACTION to action) else workDataOf()
+        return BirthdayWorker(context, params)
     }
 
     @Test
@@ -26,5 +302,353 @@ class BirthdayWorkerTest {
         val uri = CalendarHelper.getBirthdayAdapterUri(context, CalendarContract.Events.CONTENT_URI)
         assertNotNull(uri)
         assertEquals("true", uri.getQueryParameter(CalendarContract.CALLER_IS_SYNCADAPTER))
+    }
+
+    @Test
+    fun testDoWorkSkipsSyncWhenAccountNotActivated() {
+        val result = createWorker(BirthdayWorker.ACTION_SYNC).doWork()
+
+        assertEquals(ListenableWorker.Result.success(), result)
+        assertTrue(fakeCalendarProvider.calendars.isEmpty())
+        assertTrue(fakeCalendarProvider.events.isEmpty())
+        val lastSync = context.getSharedPreferences("sync_status_prefs", Context.MODE_PRIVATE)
+            .getLong("last_sync_timestamp", 0L)
+        assertEquals(0L, lastSync)
+    }
+
+    @Test
+    fun testDoWorkChangeColorUpdatesCalendarColor() {
+        val accountHelper = AccountHelper(context)
+        accountHelper.addAccountAndSync()
+        val calendarId = CalendarHelper.getCalendar(context)
+        assertTrue(calendarId >= 1L)
+
+        val newColor = 0xFF00AA55.toInt()
+        PreferenceManager.getDefaultSharedPreferences(context).edit()
+            .putInt(context.getString(R.string.pref_color_key), newColor)
+            .commit()
+
+        val result = createWorker(BirthdayWorker.ACTION_CHANGE_COLOR).doWork()
+        assertEquals(ListenableWorker.Result.success(), result)
+        assertEquals(newColor, fakeCalendarProvider.calendars[0].second.getAsInteger(CalendarContract.Calendars.CALENDAR_COLOR))
+    }
+
+    @Test
+    fun testDoWorkForceResyncDeletesAndRecreatesCalendar() {
+        AccountHelper(context).addAccountAndSync()
+        val initialCalId = CalendarHelper.getCalendar(context)
+        assertEquals(1L, initialCalId)
+
+        fakeContactsProvider.rawContacts.add(Triple("1", "a@b.com", "com.google"))
+        fakeContactsProvider.events.add(
+            FakeContactsProvider.FakeEvent("10", "Alice", "lk_alice", "1990-05-15", ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY, null, "1")
+        )
+
+        val result = createWorker(BirthdayWorker.ACTION_FORCE_RESYNC).doWork()
+        assertEquals(ListenableWorker.Result.success(), result)
+        assertEquals(1, fakeCalendarProvider.calendars.size)
+        assertEquals(2L, fakeCalendarProvider.calendars[0].first)
+        // [currYear - 3 .. currYear + 5] -> 9 yearly event instances
+        assertEquals(9, fakeCalendarProvider.events.size)
+    }
+
+    @Test
+    fun testSyncCreatesEventsRemindersAndHandlesDifferentialUpdates() {
+        VersionHelper.setFullVersionUnlocked(context, true)
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        prefs.edit()
+            .putStringSet(context.getString(R.string.pref_reminders_key), setOf("540"))
+            .putStringSet(context.getString(R.string.pref_additional_reminders_key), setOf("1980"))
+            .putString(context.getString(R.string.pref_additional_reminders_group_key), "VIP")
+            .putStringSet(
+                context.getString(R.string.pref_reminder_event_types),
+                setOf(ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY.toString())
+            )
+            .commit()
+
+        AccountHelper(context).addAccountAndSync()
+
+        val currYear = Calendar.getInstance(TimeZone.getTimeZone("UTC")).get(Calendar.YEAR)
+        val recentBirthYear = currYear - 1 // Only currYear-1 .. currYear+5 -> 7 events
+
+        fakeContactsProvider.groups.add("10" to "VIP")
+        fakeContactsProvider.memberships.add("1" to "10")
+        fakeContactsProvider.rawContacts.add(Triple("1", "a@b.com", "com.google"))
+        fakeContactsProvider.rawContacts.add(Triple("2", "a@b.com", "com.google"))
+        fakeContactsProvider.events.add(
+            FakeContactsProvider.FakeEvent("1", "VIP Baby", "lk_vip", "$recentBirthYear-06-01", ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY, null, "1")
+        )
+        fakeContactsProvider.events.add(
+            FakeContactsProvider.FakeEvent("2", "Normal Couple", "lk_couple", "2015-07-10", ContactsContract.CommonDataKinds.Event.TYPE_ANNIVERSARY, null, "2")
+        )
+
+        val firstResult = createWorker(BirthdayWorker.ACTION_SYNC).doWork()
+        assertEquals(ListenableWorker.Result.success(), firstResult)
+
+        // VIP Baby: 7 years * 2 reminders (540 + 1980) = 14 reminders
+        // Normal Couple: 9 years * 0 reminders (anniversary excluded from reminder_event_types)
+        assertEquals(7 + 9, fakeCalendarProvider.events.size)
+        assertEquals(14, fakeCalendarProvider.reminders.size)
+
+        val vipEvents = fakeCalendarProvider.events.filter {
+            it.second.getAsString(CalendarContract.Events.CUSTOM_APP_URI)?.endsWith("lk_vip") == true
+        }
+        assertTrue(vipEvents.all { it.second.getAsInteger(CalendarContract.Events.HAS_ALARM) == 1 })
+        val annivEvents = fakeCalendarProvider.events.filter {
+            it.second.getAsString(CalendarContract.Events.CUSTOM_APP_URI)?.endsWith("lk_couple") == true
+        }
+        assertTrue(annivEvents.all { it.second.getAsInteger(CalendarContract.Events.HAS_ALARM) == 0 })
+
+        val eventIdsAfterFirstSync = fakeCalendarProvider.events.map { it.first }.toSet()
+
+        // Second sync with unchanged contacts must keep exact same events (no delete+reinsert)
+        val secondResult = createWorker(BirthdayWorker.ACTION_SYNC).doWork()
+        assertEquals(ListenableWorker.Result.success(), secondResult)
+        assertEquals(eventIdsAfterFirstSync, fakeCalendarProvider.events.map { it.first }.toSet())
+
+        // Remove VIP Baby and change Normal Couple date -> old events deleted, new ones inserted
+        fakeContactsProvider.events.clear()
+        fakeContactsProvider.events.add(
+            FakeContactsProvider.FakeEvent("2", "Normal Couple", "lk_couple", "2015-07-11", ContactsContract.CommonDataKinds.Event.TYPE_ANNIVERSARY, null, "2")
+        )
+        val thirdResult = createWorker(BirthdayWorker.ACTION_SYNC).doWork()
+        assertEquals(ListenableWorker.Result.success(), thirdResult)
+        assertEquals(9, fakeCalendarProvider.events.size)
+        assertEquals(0, fakeCalendarProvider.reminders.size)
+    }
+
+    @Test
+    fun testGetContactsEventsReturnsNullWithoutPermissionAndDeduplicatesEvents() {
+        val mockCr = mockk<ContentResolver>(relaxed = true)
+        val rawContactsCursor = MatrixCursor(arrayOf(
+            ContactsContract.RawContacts._ID,
+            ContactsContract.RawContacts.ACCOUNT_NAME,
+            ContactsContract.RawContacts.ACCOUNT_TYPE
+        )).apply {
+            addRow(arrayOf<Any?>("1", "a@b.com", "com.google"))
+        }
+        every { mockCr.query(eq(ContactsContract.RawContacts.CONTENT_URI), any(), any(), any(), any()) } returns rawContactsCursor
+
+        val dupEventsCursor = MatrixCursor(arrayOf(
+            BaseColumns._ID,
+            ContactsContract.Data.DISPLAY_NAME,
+            ContactsContract.Data.LOOKUP_KEY,
+            ContactsContract.CommonDataKinds.Event.START_DATE,
+            ContactsContract.CommonDataKinds.Event.TYPE,
+            ContactsContract.CommonDataKinds.Event.LABEL,
+            ContactsContract.Data.RAW_CONTACT_ID
+        )).apply {
+            addRow(arrayOf<Any?>("1", "John Doe", "lk_john", "1990-05-15", ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY, null, "1"))
+            addRow(arrayOf<Any?>("2", "John Doe", "lk_john", "1990-05-15", ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY, null, "1"))
+        }
+        every {
+            mockCr.query(eq(ContactsContract.Data.CONTENT_URI), any(), any(), match { it.contains(ContactsContract.CommonDataKinds.Event.CONTENT_ITEM_TYPE) }, any())
+        } returns dupEventsCursor
+
+        val worker = createWorker(BirthdayWorker.ACTION_SYNC)
+        val cursor = worker.getContactsEvents(context, mockCr)
+        assertNotNull(cursor)
+        assertEquals(1, cursor.count)
+        cursor.close()
+
+        shadowOf(context as Application).denyPermissions(Manifest.permission.READ_CONTACTS)
+        assertNull(worker.getContactsEvents(context, mockCr))
+    }
+
+    @Test
+    fun testParseEventDateStringSupportsAllFormatsAndInvalidInputs() {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val worker = createWorker(BirthdayWorker.ACTION_SYNC)
+        val parseMethod = BirthdayWorker::class.java.getDeclaredMethod(
+            "parseEventDateString",
+            Context::class.java,
+            String::class.java,
+            String::class.java
+        ).apply { isAccessible = true }
+
+        fun parse(dateStr: String?): Calendar? {
+            val date = parseMethod.invoke(worker, context, dateStr, "Test") as? Date ?: return null
+            return Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { time = date }
+        }
+
+        // Standard ISO formats
+        parse("1990-05-15")!!.let {
+            assertEquals(1990, it.get(Calendar.YEAR))
+            assertEquals(Calendar.MAY, it.get(Calendar.MONTH))
+            assertEquals(15, it.get(Calendar.DAY_OF_MONTH))
+        }
+        parse("--03-20")!!.let {
+            assertEquals(1700, it.get(Calendar.YEAR))
+            assertEquals(Calendar.MARCH, it.get(Calendar.MONTH))
+            assertEquals(20, it.get(Calendar.DAY_OF_MONTH))
+        }
+        parse("19851231")!!.let {
+            assertEquals(1985, it.get(Calendar.YEAR))
+            assertEquals(Calendar.DECEMBER, it.get(Calendar.MONTH))
+            assertEquals(31, it.get(Calendar.DAY_OF_MONTH))
+        }
+
+        // US MM/dd formats when preferDDSlashMM = false
+        prefs.edit().putBoolean(context.getString(R.string.pref_prefer_dd_slash_mm_key), false).commit()
+        parse("04/25/1992")!!.let {
+            assertEquals(1992, it.get(Calendar.YEAR))
+            assertEquals(Calendar.APRIL, it.get(Calendar.MONTH))
+            assertEquals(25, it.get(Calendar.DAY_OF_MONTH))
+        }
+        parse("04/25")!!.let {
+            assertEquals(1700, it.get(Calendar.YEAR))
+            assertEquals(Calendar.APRIL, it.get(Calendar.MONTH))
+            assertEquals(25, it.get(Calendar.DAY_OF_MONTH))
+        }
+
+        // European dd/MM and dot formats when preferDDSlashMM = true
+        prefs.edit().putBoolean(context.getString(R.string.pref_prefer_dd_slash_mm_key), true).commit()
+        parse("25.04.1992")!!.let {
+            assertEquals(1992, it.get(Calendar.YEAR))
+            assertEquals(Calendar.APRIL, it.get(Calendar.MONTH))
+            assertEquals(25, it.get(Calendar.DAY_OF_MONTH))
+        }
+        parse("25/04/1992")!!.let {
+            assertEquals(1992, it.get(Calendar.YEAR))
+            assertEquals(Calendar.APRIL, it.get(Calendar.MONTH))
+            assertEquals(25, it.get(Calendar.DAY_OF_MONTH))
+        }
+        parse("25/04")!!.let {
+            assertEquals(1700, it.get(Calendar.YEAR))
+            assertEquals(Calendar.APRIL, it.get(Calendar.MONTH))
+            assertEquals(25, it.get(Calendar.DAY_OF_MONTH))
+        }
+
+        // Raw timestamp in millis
+        assertNotNull(parse("642729600000"))
+
+        // Empty / invalid
+        assertNull(parse(""))
+        assertNull(parse(null))
+        assertNull(parse("not-a-date"))
+    }
+
+    @Test
+    fun testGenerateTitleFormattingJubileeAndNameOrder() {
+        VersionHelper.setFullVersionUnlocked(context, true)
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        prefs.edit()
+            .putBoolean(context.getString(R.string.pref_title_enable_key), true)
+            .putString(context.getString(R.string.pref_title_birthday_with_age_key), "{FIRSTNAME} ({NAME}) turns {AGE}")
+            .putString(context.getString(R.string.pref_title_custom_without_age_key), "{LABEL}: {NAME}")
+            .putString(context.getString(R.string.pref_title_other_without_age_key), "Other: {NAME}")
+            .putString(context.getString(R.string.pref_jubilee_years_key), "30, 50")
+            .commit()
+
+        fakeContactsProvider.structuredNames["lk_max"] = "Max" to "Mustermann"
+
+        val worker = createWorker(BirthdayWorker.ACTION_SYNC)
+        val genTitleMethod = BirthdayWorker::class.java.getDeclaredMethod(
+            "generateTitle",
+            Context::class.java,
+            Int::class.javaPrimitiveType,
+            Cursor::class.java,
+            Int::class.javaPrimitiveType,
+            Boolean::class.javaPrimitiveType,
+            String::class.java,
+            Int::class.javaPrimitiveType,
+            String::class.java,
+            MutableMap::class.java,
+            MutableMap::class.java,
+            Boolean::class.javaPrimitiveType
+        ).apply { isAccessible = true }
+
+        val cursor = MatrixCursor(arrayOf(ContactsContract.CommonDataKinds.Event.LABEL)).apply {
+            addRow(arrayOf<Any?>("Namenstag"))
+            addRow(arrayOf<Any?>(null))
+        }
+        cursor.moveToFirst()
+
+        // Jubilee year 30 with useLastNameFirst = true
+        val jubileeTitle = genTitleMethod.invoke(
+            worker,
+            context,
+            ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY,
+            cursor,
+            0,
+            true,
+            "Max Mustermann",
+            30,
+            "lk_max",
+            mutableMapOf<String, String>(),
+            mutableMapOf<String, String>(),
+            true
+        ) as String
+        assertEquals("\uD83C\uDF89 Max (Mustermann, Max) turns 30", jubileeTitle)
+
+        // Non-jubilee year 31 with useLastNameFirst = false
+        val normalTitle = genTitleMethod.invoke(
+            worker,
+            context,
+            ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY,
+            cursor,
+            0,
+            true,
+            "Max Mustermann",
+            31,
+            "lk_max",
+            mutableMapOf<String, String>(),
+            mutableMapOf<String, String>(),
+            false
+        ) as String
+        assertEquals("Max (Max Mustermann) turns 31", normalTitle)
+
+        // Custom event with label
+        val customTitle = genTitleMethod.invoke(
+            worker,
+            context,
+            ContactsContract.CommonDataKinds.Event.TYPE_CUSTOM,
+            cursor,
+            0,
+            false,
+            "Max Mustermann",
+            0,
+            "lk_max",
+            mutableMapOf<String, String>(),
+            mutableMapOf<String, String>(),
+            false
+        ) as String
+        assertEquals("Namenstag: Max Mustermann", customTitle)
+
+        // Custom event with null label falls back to TYPE_OTHER
+        cursor.moveToNext()
+        val customFallbackTitle = genTitleMethod.invoke(
+            worker,
+            context,
+            ContactsContract.CommonDataKinds.Event.TYPE_CUSTOM,
+            cursor,
+            0,
+            false,
+            "Max Mustermann",
+            0,
+            "lk_max",
+            mutableMapOf<String, String>(),
+            mutableMapOf<String, String>(),
+            false
+        ) as String
+        assertEquals("Other: Max Mustermann", customFallbackTitle)
+
+        // Empty display name returns null
+        val emptyTitle = genTitleMethod.invoke(
+            worker,
+            context,
+            ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY,
+            cursor,
+            0,
+            false,
+            "",
+            0,
+            "lk_max",
+            mutableMapOf<String, String>(),
+            mutableMapOf<String, String>(),
+            false
+        )
+        assertNull(emptyTitle)
+        cursor.close()
     }
 }

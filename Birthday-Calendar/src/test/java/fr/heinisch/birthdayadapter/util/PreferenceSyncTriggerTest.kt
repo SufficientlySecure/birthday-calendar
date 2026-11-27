@@ -38,10 +38,25 @@ class PreferenceSyncTriggerTest {
             // Already initialized
         }
 
-        WorkManager.getInstance(context).cancelUniqueWork("full_resync")
-        WorkManager.getInstance(context).cancelUniqueWork("differential_sync")
+        val workManager = WorkManager.getInstance(context)
+        workManager.cancelAllWork().result.get()
+        workManager.pruneWork().result.get()
 
         listener = MySharedPreferenceChangeListener(context)
+    }
+
+    private fun getActiveWorkInfosForUniqueWork(name: String): List<WorkInfo> {
+        return WorkManager.getInstance(context)
+            .getWorkInfosForUniqueWork(name)
+            .get()
+            .filter { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.RUNNING }
+    }
+
+    private fun getActiveWorkInfosByTag(tag: String): List<WorkInfo> {
+        return WorkManager.getInstance(context)
+            .getWorkInfosByTag(tag)
+            .get()
+            .filter { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.RUNNING }
     }
 
     @Test
@@ -50,22 +65,32 @@ class PreferenceSyncTriggerTest {
             context.getString(R.string.pref_title_enable_key),
             context.getString(R.string.pref_title_birthday_without_age_key),
             context.getString(R.string.pref_title_birthday_with_age_key),
+            context.getString(R.string.pref_title_anniversary_without_age_key),
+            context.getString(R.string.pref_title_anniversary_with_age_key),
+            context.getString(R.string.pref_title_other_without_age_key),
+            context.getString(R.string.pref_title_other_with_age_key),
+            context.getString(R.string.pref_title_custom_without_age_key),
+            context.getString(R.string.pref_title_custom_with_age_key),
+            context.getString(R.string.pref_jubilee_years_key),
+            context.getString(R.string.pref_name_format_key),
             context.getString(R.string.pref_reminders_key),
-            context.getString(R.string.pref_name_format_key)
+            context.getString(R.string.pref_additional_reminders_key),
+            context.getString(R.string.pref_additional_reminders_group_key)
         )
 
+        val workManager = WorkManager.getInstance(context)
         for (key in fullResyncKeys) {
-            // Trigger preference change
-            prefs.edit().putBoolean(key, true).commit()
+            workManager.cancelUniqueWork("full_resync").result.get()
+            workManager.cancelUniqueWork("differential_sync").result.get()
+
             listener.onSharedPreferenceChanged(prefs, key)
 
-            val workInfos = WorkManager.getInstance(context)
-                .getWorkInfosForUniqueWork("full_resync")
-                .get()
-                .filter { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.RUNNING }
+            val fullResyncInfos = getActiveWorkInfosForUniqueWork("full_resync")
+            val diffSyncInfos = getActiveWorkInfosForUniqueWork("differential_sync")
 
-            assertNotNull("WorkInfos should not be null for key $key", workInfos)
-            assertEquals("Expected 1 full_resync work request for key $key", 1, workInfos.size)
+            assertNotNull("WorkInfos should not be null for key $key", fullResyncInfos)
+            assertEquals("Expected 1 full_resync work request for key $key", 1, fullResyncInfos.size)
+            assertTrue("Did not expect differential_sync for key $key", diffSyncInfos.isEmpty())
         }
     }
 
@@ -73,56 +98,51 @@ class PreferenceSyncTriggerTest {
     fun testColorKeyTriggersColorChangeWork() {
         val colorKey = context.getString(R.string.pref_color_key)
 
-        prefs.edit().putString(colorKey, "#387002").commit()
+        prefs.edit().putInt(colorKey, 0xFF387002.toInt()).commit()
         listener.onSharedPreferenceChanged(prefs, colorKey)
 
-        // Color change uses OneTimeWorkRequest enqueued normally
-        val workInfos = WorkManager.getInstance(context)
-            .getWorkInfosByTag(BirthdayWorker::class.java.name)
-            .get()
-            .filter { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.RUNNING }
-
+        // Color change uses OneTimeWorkRequest enqueued normally without full/differential unique work
+        val workInfos = getActiveWorkInfosByTag(BirthdayWorker::class.java.name)
         assertNotNull(workInfos)
-        assertTrue(workInfos.isNotEmpty())
+        assertEquals(1, workInfos.size)
+        assertTrue(getActiveWorkInfosForUniqueWork("full_resync").isEmpty())
+        assertTrue(getActiveWorkInfosForUniqueWork("differential_sync").isEmpty())
     }
 
     @Test
     fun testDifferentialSyncKeysTriggerDifferentialSyncWork() {
-        // Group filtering key or other keys that trigger differential sync
-        val differentialKey = context.getString(R.string.pref_group_filtering_key)
+        val differentialKeys = listOf(
+            context.getString(R.string.pref_group_filtering_key),
+            context.getString(R.string.pref_prefer_dd_slash_mm_key),
+            context.getString(R.string.pref_reminder_event_types),
+            context.getString(R.string.pref_enabled_key)
+        )
 
-        prefs.edit().putBoolean(differentialKey, true).commit()
-        listener.onSharedPreferenceChanged(prefs, differentialKey)
+        val workManager = WorkManager.getInstance(context)
+        for (key in differentialKeys) {
+            workManager.cancelUniqueWork("full_resync").result.get()
+            workManager.cancelUniqueWork("differential_sync").result.get()
 
-        val workInfos = WorkManager.getInstance(context)
-            .getWorkInfosForUniqueWork("differential_sync")
-            .get()
-            .filter { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.RUNNING }
+            listener.onSharedPreferenceChanged(prefs, key)
 
-        assertNotNull(workInfos)
-        assertEquals(1, workInfos.size)
+            val diffSyncInfos = getActiveWorkInfosForUniqueWork("differential_sync")
+            val fullSyncInfos = getActiveWorkInfosForUniqueWork("full_resync")
+
+            assertNotNull("WorkInfos should not be null for key $key", diffSyncInfos)
+            assertEquals("Expected 1 differential_sync work request for key $key", 1, diffSyncInfos.size)
+            assertTrue("Did not expect full_resync for key $key", fullSyncInfos.isEmpty())
+        }
     }
 
     @Test
-    fun testIgnoredKeysDoNotTriggerSyncWork() {
+    fun testIgnoredKeysAndNullKeyDoNotTriggerSyncWork() {
         val forceSyncKey = context.getString(R.string.pref_force_sync_key)
 
-        WorkManager.getInstance(context).cancelUniqueWork("full_resync")
-        WorkManager.getInstance(context).cancelUniqueWork("differential_sync")
-
-        prefs.edit().putBoolean(forceSyncKey, true).commit()
         listener.onSharedPreferenceChanged(prefs, forceSyncKey)
+        listener.onSharedPreferenceChanged(prefs, null)
 
-        val fullSyncInfos = WorkManager.getInstance(context)
-            .getWorkInfosForUniqueWork("full_resync")
-            .get()
-            .filter { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.RUNNING }
-        val diffSyncInfos = WorkManager.getInstance(context)
-            .getWorkInfosForUniqueWork("differential_sync")
-            .get()
-            .filter { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.RUNNING }
-
-        assertTrue(fullSyncInfos.isEmpty())
-        assertTrue(diffSyncInfos.isEmpty())
+        assertTrue(getActiveWorkInfosForUniqueWork("full_resync").isEmpty())
+        assertTrue(getActiveWorkInfosForUniqueWork("differential_sync").isEmpty())
+        assertTrue(getActiveWorkInfosByTag(BirthdayWorker::class.java.name).isEmpty())
     }
 }

@@ -186,4 +186,27 @@ class ReminderTest {
         val additionalGroup = PreferencesHelper.getAdditionalRemindersGroupName(context)
         assertEquals("VIP", additionalGroup)
     }
+
+    @Test
+    fun testReminderPreferenceCompatSummaryDayOffsetsAndMidnight() {
+        val dayLabels = context.resources.getStringArray(R.array.pref_reminder_time_drop_down)
+        // DAY_BASE_VALUES = [0, 1, 2, 3, 5, 7, 10, 14]
+        // Minutes are relative to midnight (00:00) of the event day: negative = later on event day
+        val samples = listOf(
+            0 to dayLabels[0],      // 0 days @ 00:00
+            -540 to dayLabels[0],   // 0 days @ 09:00
+            900 to dayLabels[1],    // 1 day before @ 09:00
+            1440 to dayLabels[1],   // 1 day before @ 00:00
+            1980 to dayLabels[2],   // 2 days before @ 15:00
+            3780 to dayLabels[3],   // 3 days before @ 09:00
+            9540 to dayLabels[5],   // 7 days before @ 09:00
+            20160 to dayLabels[7]   // 14 days before @ 00:00
+        )
+
+        for ((minutes, expectedDayLabel) in samples) {
+            val summary = ReminderPreferenceCompat.getSummary(context, minutes)
+            assertNotNull(summary)
+            assertTrue("Expected summary '$summary' for $minutes to contain '$expectedDayLabel'", summary.contains(expectedDayLabel))
+        }
+    }
 }
