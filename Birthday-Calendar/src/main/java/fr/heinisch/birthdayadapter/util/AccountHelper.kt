@@ -32,6 +32,7 @@ import androidx.work.Data
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequest
+import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkManager
 import fr.heinisch.birthdayadapter.R
@@ -149,6 +150,7 @@ class AccountHelper(private val mContext: Context) {
             .build()
 
         val workRequest = OneTimeWorkRequest.Builder(BirthdayWorker::class.java)
+            .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
             .setInputData(inputData)
             .build()
 
