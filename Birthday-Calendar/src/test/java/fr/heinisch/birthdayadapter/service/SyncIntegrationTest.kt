@@ -46,6 +46,8 @@ class SyncIntegrationTest {
         )
         Robolectric.buildContentProvider(BirthdayAdapterProvider::class.java)
             .create(BirthdayAdapterContract.CONTENT_AUTHORITY)
+        Robolectric.buildContentProvider(fr.heinisch.birthdayadapter.ui.TestCalendarProvider::class.java)
+            .create(android.provider.CalendarContract.AUTHORITY)
 
         val config = Configuration.Builder()
             .setExecutor(Executors.newSingleThreadExecutor())
@@ -92,6 +94,23 @@ class SyncIntegrationTest {
             state == WorkInfo.State.RUNNING ||
             state == WorkInfo.State.SUCCEEDED
         )
+    }
+
+    @Test
+    fun testPerformSyncWithZeroBirthdaysUpdatesLastSyncTimestamp() {
+        accountHelper.addAccountAndSync()
+        val params = mockk<WorkerParameters>(relaxed = true)
+        every { params.inputData } returns androidx.work.workDataOf(
+            BirthdayWorker.ACTION to BirthdayWorker.ACTION_SYNC
+        )
+        val worker = BirthdayWorker(context, params)
+        val result = worker.doWork()
+
+        assertEquals(androidx.work.ListenableWorker.Result.success(), result)
+
+        val syncPrefs = context.getSharedPreferences("sync_status_prefs", Context.MODE_PRIVATE)
+        val lastSyncTimestamp = syncPrefs.getLong("last_sync_timestamp", 0)
+        assertTrue("Last sync timestamp should be recorded even with 0 birthdays", lastSyncTimestamp > 0)
     }
 
     @Test

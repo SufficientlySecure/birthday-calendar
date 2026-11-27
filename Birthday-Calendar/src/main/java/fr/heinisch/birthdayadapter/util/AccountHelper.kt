@@ -21,13 +21,10 @@
 
 package fr.heinisch.birthdayadapter.util
 
-import android.Manifest
 import android.accounts.Account
 import android.accounts.AccountManager
 import android.content.Context
-import android.content.pm.PackageManager
 import android.os.Bundle
-import androidx.core.app.ActivityCompat
 import androidx.work.Data
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
@@ -166,18 +163,15 @@ class AccountHelper(private val mContext: Context) {
     fun isAccountActivated(): Boolean {
         val am = AccountManager.get(mContext)
 
-        if (ActivityCompat.checkSelfPermission(
-                mContext,
-                Manifest.permission.GET_ACCOUNTS
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            return false
-        }
-        val availableAccounts = am.getAccountsByType(mContext.getString(R.string.account_type))
-        for (currentAccount in availableAccounts) {
-            if (currentAccount.name == Constants.getAccountName(mContext)) {
-                return true
+        try {
+            val availableAccounts = am.getAccountsByType(mContext.getString(R.string.account_type))
+            for (currentAccount in availableAccounts) {
+                if (currentAccount.name == Constants.getAccountName(mContext)) {
+                    return true
+                }
             }
+        } catch (e: SecurityException) {
+            Log.w(Constants.TAG, "SecurityException checking accounts", e)
         }
 
         return false

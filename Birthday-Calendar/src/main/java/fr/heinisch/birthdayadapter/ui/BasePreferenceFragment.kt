@@ -157,15 +157,31 @@ private fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
     }
 
     // SharedPreferences listener for last sync timestamp
-    DisposableEffect(syncStatusPrefs) {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { sharedPreferences, key ->
+    val prefChangeListener = remember {
+        SharedPreferences.OnSharedPreferenceChangeListener { sharedPreferences, key ->
             if (key == "last_sync_timestamp") {
                 lastSyncTimestamp = sharedPreferences.getLong("last_sync_timestamp", 0)
             }
         }
-        syncStatusPrefs.registerOnSharedPreferenceChangeListener(listener)
+    }
+
+    DisposableEffect(syncStatusPrefs) {
+        syncStatusPrefs.registerOnSharedPreferenceChangeListener(prefChangeListener)
         onDispose {
-            syncStatusPrefs.unregisterOnSharedPreferenceChangeListener(listener)
+            syncStatusPrefs.unregisterOnSharedPreferenceChangeListener(prefChangeListener)
+        }
+    }
+
+    // Observe SyncStatusManager to update lastSyncTimestamp when worker finishes
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.Observer<Boolean> { syncing ->
+            if (syncing == false) {
+                lastSyncTimestamp = syncStatusPrefs.getLong("last_sync_timestamp", 0)
+            }
+        }
+        SyncStatusManager.getInstance().isSyncing().observe(lifecycleOwner, observer)
+        onDispose {
+            SyncStatusManager.getInstance().isSyncing().removeObserver(observer)
         }
     }
 
