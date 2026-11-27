@@ -269,6 +269,7 @@ public class PurchaseHelperImpl implements IPurchaseHelper {
     private void handlePurchase(Context context, BillingClient billingClient, Purchase purchase, Runnable onFinishedListener) {
         Log.d(Constants.TAG, "handlePurchase: State is " + purchase.getPurchaseState());
         if (purchase.getPurchaseState() == Purchase.PurchaseState.PURCHASED) {
+            unlockFullVersion(context);
             if (!purchase.isAcknowledged()) {
                 Log.d(Constants.TAG, "handlePurchase: Purchase is new. Acknowledging...");
                 AcknowledgePurchaseParams acknowledgePurchaseParams = AcknowledgePurchaseParams.newBuilder()
@@ -276,19 +277,18 @@ public class PurchaseHelperImpl implements IPurchaseHelper {
                         .build();
                 billingClient.acknowledgePurchase(acknowledgePurchaseParams, billingResult -> {
                     Log.d(Constants.TAG, "handlePurchase: Acknowledge response: " + billingResult.getResponseCode());
-                    if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK ||
-                            billingResult.getResponseCode() == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) {
-                        Log.i(Constants.TAG, "handlePurchase: Purchase acknowledged or already owned. Unlocking full version.");
-                        unlockFullVersion(context);
+                    int responseCode = billingResult.getResponseCode();
+                    if (responseCode == BillingClient.BillingResponseCode.OK ||
+                            responseCode == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED ||
+                            responseCode == BillingClient.BillingResponseCode.DEVELOPER_ERROR) {
+                        Log.i(Constants.TAG, "handlePurchase: Purchase acknowledged or already acknowledged.");
                     } else {
-                        Log.e(Constants.TAG, "handlePurchase: Error acknowledging purchase: " + billingResult.getResponseCode() + " - " + billingResult.getDebugMessage());
-                        showError(context, billingResult, context.getString(R.string.error_acknowledge_failed));
+                        Log.e(Constants.TAG, "handlePurchase: Error acknowledging purchase: " + responseCode + " - " + billingResult.getDebugMessage());
                     }
                     onFinishedListener.run();
                 });
             } else {
-                Log.i(Constants.TAG, "handlePurchase: Purchase already acknowledged. Unlocking full version.");
-                unlockFullVersion(context);
+                Log.i(Constants.TAG, "handlePurchase: Purchase already acknowledged.");
                 onFinishedListener.run();
             }
         } else {
@@ -298,24 +298,18 @@ public class PurchaseHelperImpl implements IPurchaseHelper {
     }
 
     private void showError(Context context, BillingResult billingResult) {
-        showError(context, billingResult, null);
-    }
-
-    private void showError(Context context, BillingResult billingResult, String customMessage) {
         int responseCode = billingResult.getResponseCode();
         Log.e(Constants.TAG, "Billing error - Code: " + responseCode + ", Debug: " + billingResult.getDebugMessage());
 
-        String message = customMessage;
-        if (message == null) {
-            if (responseCode == BillingClient.BillingResponseCode.NETWORK_ERROR) {
-                message = context.getString(R.string.error_no_network);
-            } else if (responseCode == BillingClient.BillingResponseCode.SERVICE_UNAVAILABLE ||
-                    responseCode == BillingClient.BillingResponseCode.SERVICE_DISCONNECTED ||
-                    responseCode == BillingClient.BillingResponseCode.BILLING_UNAVAILABLE) {
-                message = context.getString(R.string.error_billing_unavailable);
-            } else {
-                return;
-            }
+        String message;
+        if (responseCode == BillingClient.BillingResponseCode.NETWORK_ERROR) {
+            message = context.getString(R.string.error_no_network);
+        } else if (responseCode == BillingClient.BillingResponseCode.SERVICE_UNAVAILABLE ||
+                responseCode == BillingClient.BillingResponseCode.SERVICE_DISCONNECTED ||
+                responseCode == BillingClient.BillingResponseCode.BILLING_UNAVAILABLE) {
+            message = context.getString(R.string.error_billing_unavailable);
+        } else {
+            return;
         }
 
         final String finalMessage = message;
@@ -330,25 +324,5 @@ public class PurchaseHelperImpl implements IPurchaseHelper {
 
         Log.i(Constants.TAG, "unlockFullVersion: Setting full version to purchased.");
         VersionHelper.setFullVersionUnlocked(context, true);
-
-        Activity activity = null;
-        if (context instanceof Activity) {
-            activity = (Activity) context;
-        } else if (currentActivityRef != null && currentActivityRef.get() != null) {
-            activity = currentActivityRef.get();
-        }
-
-        if (activity != null) {
-            final Activity act = activity;
-            Log.d(Constants.TAG, "unlockFullVersion: Restarting activity to preferences tab.");
-            act.runOnUiThread(() -> {
-                if (!act.isFinishing() && !act.isDestroyed()) {
-                    android.content.Intent intent = act.getIntent();
-                    intent.putExtra("selected_tab_index", 1); // 1 = Preferences/Settings tab
-                    act.finish();
-                    act.startActivity(intent);
-                }
-            });
-        }
     }
 }

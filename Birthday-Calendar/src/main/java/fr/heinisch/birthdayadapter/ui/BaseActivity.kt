@@ -58,6 +58,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -73,6 +74,7 @@ import fr.heinisch.birthdayadapter.util.AccountHelper
 import fr.heinisch.birthdayadapter.util.MySharedPreferenceChangeListener
 import fr.heinisch.birthdayadapter.util.PurchaseHelperFactory
 import fr.heinisch.birthdayadapter.util.SyncStatusManager
+import fr.heinisch.birthdayadapter.util.VersionHelper
 import fr.heinisch.birthdayadapter.util.VersionHelper.isFullVersionUnlocked
 import java.util.concurrent.Executors
 
@@ -131,18 +133,11 @@ class BaseActivity : AppCompatActivity() {
 
         mySharedPreferenceChangeListener = MySharedPreferenceChangeListener(applicationContext)
 
-        val title = if (!isFullVersionUnlocked(this)) {
-            getString(R.string.app_name) + " (Free)"
-        } else {
-            getString(R.string.app_name)
-        }
-
         val initialTab = intent.getIntExtra("selected_tab_index", 0)
 
         setContent {
             BirthdayAdapterTheme {
                 MainScreen(
-                    title = title,
                     activity = this,
                     initialTabIndex = initialTab
                 )
@@ -260,10 +255,31 @@ private class ViewPagerAdapter(fa: FragmentActivity) : FragmentStateAdapter(fa) 
 
 @Composable
 private fun MainScreen(
-    title: String,
     activity: FragmentActivity,
     initialTabIndex: Int = 0
 ) {
+    val context = LocalContext.current
+    var isFullVersion by remember { mutableStateOf(isFullVersionUnlocked(context)) }
+
+    DisposableEffect(context) {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == VersionHelper.PREF_FULL_VERSION_PURCHASED) {
+                isFullVersion = isFullVersionUnlocked(context)
+            }
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose {
+            prefs.unregisterOnSharedPreferenceChangeListener(listener)
+        }
+    }
+
+    val title = if (!isFullVersion) {
+        stringResource(R.string.app_name) + " (Free)"
+    } else {
+        stringResource(R.string.app_name)
+    }
+
     var isSyncing by remember { mutableStateOf(false) }
 
     DisposableEffect(Unit) {
