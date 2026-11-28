@@ -632,51 +632,6 @@ private fun ExtendedPreferencesScreen() {
             )
         }
 
-        // Background Category
-        if (isFullVersion) {
-            if (!isIgnoringBattery || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !isAutoRevokeWhitelisted)) {
-                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                PreferenceCategoryHeader(title = stringResource(R.string.pref_background_category))
-
-                if (!isIgnoringBattery) {
-                    ClickablePreferenceItem(
-                        title = stringResource(R.string.pref_ignore_battery_optimizations_title),
-                        summary = stringResource(R.string.pref_ignore_battery_optimizations_summary),
-                        onClick = {
-                            try {
-                                // Suppress BatteryLife lint warning: required for reliable background birthday syncing if only used in background
-                                @SuppressLint("BatteryLife")
-                                val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                                    data = ("package:" + context.packageName).toUri()
-                                }
-                                context.startActivity(intent)
-                            } catch (_: Exception) {
-                                try {
-                                    val fallback = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-                                    context.startActivity(fallback)
-                                } catch (_: Exception) {}
-                            }
-                        }
-                    )
-                }
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !isAutoRevokeWhitelisted) {
-                    ClickablePreferenceItem(
-                        title = stringResource(R.string.pref_disable_permission_monitoring_title),
-                        summary = stringResource(R.string.pref_disable_permission_monitoring_summary),
-                        onClick = {
-                            try {
-                                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                    data = ("package:" + context.packageName).toUri()
-                                }
-                                context.startActivity(intent)
-                            } catch (_: Exception) {}
-                        }
-                    )
-                }
-            }
-        }
-
         // Buy Section (if free version)
         if (!isFullVersion) {
             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))

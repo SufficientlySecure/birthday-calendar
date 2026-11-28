@@ -116,6 +116,12 @@
     <string name="pref_disable_permission_monitoring_summary">Prevent the app from losing its permissions when not used for a long time. This is useful if you only use the background sync.</string>
     <string name="pref_ignore_battery_optimizations_title">Allow background usage</string>
     <string name="pref_ignore_battery_optimizations_summary">Allow the app to run in the background for regular synchronization without battery restrictions.</string>
+    <string name="card_background_restriction_title">Android is currently restricting the app</string>
+    <string name="card_background_restriction_summary">Allow unrestricted background usage so birthdays are reliably synchronized without battery restrictions.</string>
+    <string name="card_background_restriction_action">Allow background usage</string>
+    <string name="card_auto_revoke_title">Keep permissions when not used</string>
+    <string name="card_auto_revoke_summary">Android automatically revokes permissions from unused apps after a few months. Disable this in system settings to keep calendar permissions active for background sync.</string>
+    <string name="card_auto_revoke_action">Open App Settings</string>
 
     <string name="pref_additional_reminders_category">Additional Group Reminders</string>
     <string name="pref_additional_reminders_group_title">Contact Group Name</string>

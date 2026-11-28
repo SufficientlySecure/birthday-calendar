@@ -37,16 +37,22 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import android.annotation.SuppressLint
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -73,14 +79,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import fr.heinisch.birthdayadapter.R
 import fr.heinisch.birthdayadapter.util.AccountHelper
 import fr.heinisch.birthdayadapter.util.Constants
 import fr.heinisch.birthdayadapter.util.SyncStatusManager
+import fr.heinisch.birthdayadapter.util.VersionHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -236,6 +247,37 @@ private fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
         buildSyncSummary(context, lastSyncTimestamp, workInfo, accountHelper.isAccountActivated())
     }
 
+    val isFullVersion = remember(context) { VersionHelper.isFullVersionUnlocked(context) }
+    val pm = remember(context) { context.getSystemService(Context.POWER_SERVICE) as PowerManager }
+    var isIgnoringBattery by remember {
+        mutableStateOf(pm.isIgnoringBatteryOptimizations(context.packageName))
+    }
+    var isAutoRevokeWhitelisted by remember {
+        mutableStateOf(
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                context.packageManager.isAutoRevokeWhitelisted
+            } else {
+                true
+            }
+        )
+    }
+
+    val currentLifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(currentLifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                isIgnoringBattery = pm.isIgnoringBatteryOptimizations(context.packageName)
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                    isAutoRevokeWhitelisted = context.packageManager.isAutoRevokeWhitelisted
+                }
+            }
+        }
+        currentLifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            currentLifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -303,6 +345,118 @@ private fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
                 accountHelper.differentialSync()
             }
         )
+
+        if (isFullVersion) {
+            val showBattery = !isIgnoringBattery
+            val showAutoRevoke = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R && !isAutoRevokeWhitelisted
+
+            if (showBattery || showAutoRevoke) {
+                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                BackgroundRestrictionSectionCard(
+                    showBatteryOptimization = showBattery,
+                    showAutoRevoke = showAutoRevoke,
+                    onBatteryClick = {
+                        try {
+                            @SuppressLint("BatteryLife")
+                            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                                data = ("package:" + context.packageName).toUri()
+                            }
+                            context.startActivity(intent)
+                        } catch (_: Exception) {
+                            try {
+                                val fallback = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                                context.startActivity(fallback)
+                            } catch (_: Exception) {}
+                        }
+                    },
+                    onAutoRevokeClick = {
+                        try {
+                            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                data = ("package:" + context.packageName).toUri()
+                            }
+                            context.startActivity(intent)
+                        } catch (_: Exception) {}
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BackgroundRestrictionSectionCard(
+    showBatteryOptimization: Boolean,
+    showAutoRevoke: Boolean,
+    onBatteryClick: () -> Unit,
+    onAutoRevokeClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.card_background_restriction_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            if (showBatteryOptimization) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = stringResource(R.string.pref_ignore_battery_optimizations_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.pref_ignore_battery_optimizations_summary),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(
+                    onClick = onBatteryClick,
+                    modifier = Modifier.align(Alignment.End)
+                ) {
+                    Text(text = stringResource(R.string.pref_ignore_battery_optimizations_title))
+                }
+            }
+
+            if (showBatteryOptimization && showAutoRevoke) {
+                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+            }
+
+            if (showAutoRevoke) {
+                Spacer(modifier = Modifier.height(if (showBatteryOptimization) 0.dp else 12.dp))
+                Text(
+                    text = stringResource(R.string.pref_disable_permission_monitoring_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.pref_disable_permission_monitoring_summary),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(
+                    onClick = onAutoRevokeClick,
+                    modifier = Modifier.align(Alignment.End)
+                ) {
+                    Text(text = stringResource(R.string.card_auto_revoke_action))
+                }
+            }
+        }
     }
 }
 
