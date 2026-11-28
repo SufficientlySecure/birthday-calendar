@@ -56,6 +56,10 @@ import androidx.work.WorkerParameters;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import java.time.MonthDay;
+import java.time.Year;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
@@ -293,14 +297,12 @@ public class BirthdayWorker extends Worker {
                     String eventCustomLabel = cursor.getString(eventCustomLabelColumn);
                     String rawContactId = cursor.getString(rawContactIdColumn);
 
-                    Date eventDate = parseEventDateString(context, eventDateString, displayName);
+                    ParsedEventDate eventDate = parseEventDateString(context, eventDateString, displayName);
 
                     if (eventDate != null) {
-                        Calendar eventCal = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
-                        eventCal.setTime(eventDate);
-                        int eventYear = eventCal.get(Calendar.YEAR);
+                        boolean hasYear = eventDate.hasYear();
+                        int eventYear = hasYear ? eventDate.getBirthYear() : 0;
 
-                        boolean hasYear = eventYear >= 1800;
                         int currYear = Calendar.getInstance(TimeZone.getTimeZone("UTC")).get(Calendar.YEAR);
 
                         int startYear = currYear - 3;
@@ -348,14 +350,7 @@ public class BirthdayWorker extends Worker {
                             if (title != null && !title.trim().isEmpty()) {
                                 newEventsCount++;
                                 // Calculate the exact start time for this specific instance of the event
-                                Calendar cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
-                                cal.setTime(eventDate);
-                                cal.set(Calendar.YEAR, iteratedYear);
-                                cal.set(Calendar.HOUR_OF_DAY, 0);
-                                cal.set(Calendar.MINUTE, 0);
-                                cal.set(Calendar.SECOND, 0);
-                                cal.set(Calendar.MILLISECOND, 0);
-                                long dtstart = cal.getTimeInMillis();
+                                long dtstart = eventDate.getDtStartForYear(iteratedYear);
 
                                 boolean shouldAddReminder = reminderEventTypes.contains(String.valueOf(eventType));
 
@@ -903,7 +898,50 @@ public class BirthdayWorker extends Worker {
     }
 
 
-    private Date parseEventDateString(Context context, String eventDateString, String displayName)
+    public static class ParsedEventDate {
+        private final MonthDay monthDay;
+        private final Integer birthYear;
+
+        public ParsedEventDate(MonthDay monthDay, Integer birthYear) {
+            this.monthDay = monthDay;
+            this.birthYear = (birthYear != null && birthYear >= 1800) ? birthYear : null;
+        }
+
+        public MonthDay getMonthDay() {
+            return monthDay;
+        }
+
+        public Integer getBirthYear() {
+            return birthYear;
+        }
+
+        public boolean hasYear() {
+            return birthYear != null;
+        }
+
+        public Date toDate() {
+            int yearToUse = hasYear() ? birthYear : 1700;
+            LocalDate localDate;
+            if (monthDay.equals(MonthDay.of(2, 29)) && !Year.isLeap(yearToUse)) {
+                localDate = LocalDate.of(yearToUse, 3, 1);
+            } else {
+                localDate = monthDay.atYear(yearToUse);
+            }
+            return new Date(localDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli());
+        }
+
+        public long getDtStartForYear(int targetYear) {
+            LocalDate date;
+            if (monthDay.equals(MonthDay.of(2, 29)) && !Year.isLeap(targetYear)) {
+                date = LocalDate.of(targetYear, 3, 1);
+            } else {
+                date = monthDay.atYear(targetYear);
+            }
+            return date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli();
+        }
+    }
+
+    private ParsedEventDate parseEventDateString(Context context, String eventDateString, String displayName)
             throws OperationCanceledException {
         if (Thread.currentThread().isInterrupted()) {
             throw new OperationCanceledException();
@@ -920,34 +958,47 @@ public class BirthdayWorker extends Worker {
         }
 
         for (String format : formatsToTry) {
-            boolean setYear1700 = format.equals("--MM-dd") || format.equals("dd/MM") || format.equals("MM/dd");
-            Date parsedDate = parseStringWithSimpleDateFormat(eventDateString, format);
+            boolean hasYearFormat = !format.equals("--MM-dd") && !format.equals("dd/MM") && !format.equals("MM/dd");
+            ParsedEventDate parsedDate = parseStringWithSimpleDateFormat(eventDateString, format, hasYearFormat);
             if (parsedDate != null) {
-                if (setYear1700) {
-                    Calendar cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
-                    cal.setTime(parsedDate);
-                    cal.set(Calendar.YEAR, 1700);
-                    parsedDate = cal.getTime();
-                }
                 return parsedDate;
             }
         }
 
         // If all other formats fail, try to parse as a raw timestamp
         try {
-            return new Date(Long.parseLong(eventDateString));
+            long epochMillis = Long.parseLong(eventDateString);
+            Calendar cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+            cal.setTimeInMillis(epochMillis);
+            int year = cal.get(Calendar.YEAR);
+            int month = cal.get(Calendar.MONTH) + 1;
+            int day = cal.get(Calendar.DAY_OF_MONTH);
+            return new ParsedEventDate(MonthDay.of(month, day), year);
         } catch (NumberFormatException e) {
             Log.e(Constants.TAG, "Could not parse date string: '" + eventDateString + "' for contact: '" + displayName + "'");
             return null;
         }
     }
 
-    private Date parseStringWithSimpleDateFormat(String input, String format) {
-        SimpleDateFormat dateFormat = new SimpleDateFormat(format, Locale.US);
-        // All-day events should be parsed in UTC to avoid timezone-related shifts.
+    private ParsedEventDate parseStringWithSimpleDateFormat(String input, String format, boolean hasYearFormat) {
+        String effectiveFormat = hasYearFormat ? format : "yyyy " + format;
+        String effectiveInput = hasYearFormat ? input : "2000 " + input;
+
+        SimpleDateFormat dateFormat = new SimpleDateFormat(effectiveFormat, Locale.US);
         dateFormat.setTimeZone(TimeZone.getTimeZone("UTC"));
+        dateFormat.setLenient(false);
         try {
-            return dateFormat.parse(input);
+            Date parsedDate = dateFormat.parse(effectiveInput);
+            if (parsedDate == null) {
+                return null;
+            }
+            Calendar cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+            cal.setTime(parsedDate);
+            int month = cal.get(Calendar.MONTH) + 1;
+            int day = cal.get(Calendar.DAY_OF_MONTH);
+            MonthDay monthDay = MonthDay.of(month, day);
+            Integer birthYear = hasYearFormat ? cal.get(Calendar.YEAR) : null;
+            return new ParsedEventDate(monthDay, birthYear);
         } catch (ParseException e) {
             return null;
         }

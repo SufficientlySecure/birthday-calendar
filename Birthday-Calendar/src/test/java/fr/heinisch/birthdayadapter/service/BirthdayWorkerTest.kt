@@ -29,7 +29,6 @@ import fr.heinisch.birthdayadapter.util.VersionHelper
 import io.mockk.every
 import io.mockk.mockk
 import java.util.Calendar
-import java.util.Date
 import java.util.TimeZone
 import java.util.concurrent.Executors
 import org.junit.Assert.assertEquals
@@ -466,23 +465,27 @@ class BirthdayWorkerTest {
             String::class.java
         ).apply { isAccessible = true }
 
-        fun parse(dateStr: String?): Calendar? {
-            val date = parseMethod.invoke(worker, context, dateStr, "Test") as? Date ?: return null
+        fun parse(dateStr: String?): BirthdayWorker.ParsedEventDate? {
+            return parseMethod.invoke(worker, context, dateStr, "Test") as? BirthdayWorker.ParsedEventDate
+        }
+
+        fun parseToCal(dateStr: String?): Calendar? {
+            val date = parse(dateStr)?.toDate() ?: return null
             return Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { time = date }
         }
 
         // Standard ISO formats
-        parse("1990-05-15")!!.let {
+        parseToCal("1990-05-15")!!.let {
             assertEquals(1990, it.get(Calendar.YEAR))
             assertEquals(Calendar.MAY, it.get(Calendar.MONTH))
             assertEquals(15, it.get(Calendar.DAY_OF_MONTH))
         }
-        parse("--03-20")!!.let {
+        parseToCal("--03-20")!!.let {
             assertEquals(1700, it.get(Calendar.YEAR))
             assertEquals(Calendar.MARCH, it.get(Calendar.MONTH))
             assertEquals(20, it.get(Calendar.DAY_OF_MONTH))
         }
-        parse("19851231")!!.let {
+        parseToCal("19851231")!!.let {
             assertEquals(1985, it.get(Calendar.YEAR))
             assertEquals(Calendar.DECEMBER, it.get(Calendar.MONTH))
             assertEquals(31, it.get(Calendar.DAY_OF_MONTH))
@@ -490,12 +493,12 @@ class BirthdayWorkerTest {
 
         // US MM/dd formats when preferDDSlashMM = false
         prefs.edit().putBoolean(context.getString(R.string.pref_prefer_dd_slash_mm_key), false).commit()
-        parse("04/25/1992")!!.let {
+        parseToCal("04/25/1992")!!.let {
             assertEquals(1992, it.get(Calendar.YEAR))
             assertEquals(Calendar.APRIL, it.get(Calendar.MONTH))
             assertEquals(25, it.get(Calendar.DAY_OF_MONTH))
         }
-        parse("04/25")!!.let {
+        parseToCal("04/25")!!.let {
             assertEquals(1700, it.get(Calendar.YEAR))
             assertEquals(Calendar.APRIL, it.get(Calendar.MONTH))
             assertEquals(25, it.get(Calendar.DAY_OF_MONTH))
@@ -503,21 +506,27 @@ class BirthdayWorkerTest {
 
         // European dd/MM and dot formats when preferDDSlashMM = true
         prefs.edit().putBoolean(context.getString(R.string.pref_prefer_dd_slash_mm_key), true).commit()
-        parse("25.04.1992")!!.let {
+        parseToCal("25.04.1992")!!.let {
             assertEquals(1992, it.get(Calendar.YEAR))
             assertEquals(Calendar.APRIL, it.get(Calendar.MONTH))
             assertEquals(25, it.get(Calendar.DAY_OF_MONTH))
         }
-        parse("25/04/1992")!!.let {
+        parseToCal("1992.04.25")!!.let {
             assertEquals(1992, it.get(Calendar.YEAR))
             assertEquals(Calendar.APRIL, it.get(Calendar.MONTH))
             assertEquals(25, it.get(Calendar.DAY_OF_MONTH))
         }
-        parse("25/04")!!.let {
+        parseToCal("25/04/1992")!!.let {
+            assertEquals(1992, it.get(Calendar.YEAR))
+            assertEquals(Calendar.APRIL, it.get(Calendar.MONTH))
+            assertEquals(25, it.get(Calendar.DAY_OF_MONTH))
+        }
+        parseToCal("25/04")!!.let {
             assertEquals(1700, it.get(Calendar.YEAR))
             assertEquals(Calendar.APRIL, it.get(Calendar.MONTH))
             assertEquals(25, it.get(Calendar.DAY_OF_MONTH))
         }
+        assertNotNull(parse("--02-29"))
 
         // Raw timestamp in millis
         assertNotNull(parse("642729600000"))
@@ -526,6 +535,44 @@ class BirthdayWorkerTest {
         assertNull(parse(""))
         assertNull(parse(null))
         assertNull(parse("not-a-date"))
+        assertNull(parse("1990-02-30"))
+    }
+
+    @Test
+    fun testLeapYearBirthdayShiftToMarchFirstInNonLeapYears() {
+        val worker = createWorker(BirthdayWorker.ACTION_SYNC)
+        val parseMethod = BirthdayWorker::class.java.getDeclaredMethod(
+            "parseEventDateString",
+            Context::class.java,
+            String::class.java,
+            String::class.java
+        ).apply { isAccessible = true }
+
+        val dateWithYear = parseMethod.invoke(worker, context, "2000-02-29", "Test") as BirthdayWorker.ParsedEventDate
+        val dateWithoutYear = parseMethod.invoke(worker, context, "--02-29", "Test") as BirthdayWorker.ParsedEventDate
+
+        for (parsedDate in listOf(dateWithYear, dateWithoutYear)) {
+            // Leap year 2024: Should be February 29th
+            val millis2024 = parsedDate.getDtStartForYear(2024)
+            val cal2024 = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = millis2024 }
+            assertEquals(2024, cal2024.get(Calendar.YEAR))
+            assertEquals(Calendar.FEBRUARY, cal2024.get(Calendar.MONTH))
+            assertEquals(29, cal2024.get(Calendar.DAY_OF_MONTH))
+
+            // Non-leap year 2025: Should be shifted to March 1st
+            val millis2025 = parsedDate.getDtStartForYear(2025)
+            val cal2025 = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = millis2025 }
+            assertEquals(2025, cal2025.get(Calendar.YEAR))
+            assertEquals(Calendar.MARCH, cal2025.get(Calendar.MONTH))
+            assertEquals(1, cal2025.get(Calendar.DAY_OF_MONTH))
+
+            // Leap year 2028: Should be February 29th
+            val millis2028 = parsedDate.getDtStartForYear(2028)
+            val cal2028 = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = millis2028 }
+            assertEquals(2028, cal2028.get(Calendar.YEAR))
+            assertEquals(Calendar.FEBRUARY, cal2028.get(Calendar.MONTH))
+            assertEquals(29, cal2028.get(Calendar.DAY_OF_MONTH))
+        }
     }
 
     @Test

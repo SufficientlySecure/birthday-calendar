@@ -352,7 +352,8 @@ class SyncIntegrationTest {
         val worker = BirthdayWorker(context, mockk(relaxed = true))
         val method = BirthdayWorker::class.java.getDeclaredMethod("parseEventDateString", Context::class.java, String::class.java, String::class.java)
         method.isAccessible = true
-        return method.invoke(worker, context, dateStr, "Test") as java.util.Date?
+        val parsed = method.invoke(worker, context, dateStr, "Test") as? BirthdayWorker.ParsedEventDate
+        return parsed?.toDate()
     }
 
     private fun workerGetRawContactGroupTitles(context: Context, contentResolver: ContentResolver): Map<String, List<String>> {
