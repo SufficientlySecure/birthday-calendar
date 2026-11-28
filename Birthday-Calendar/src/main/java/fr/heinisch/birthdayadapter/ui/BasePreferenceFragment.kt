@@ -351,7 +351,7 @@ private fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
             val showAutoRevoke = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R && !isAutoRevokeWhitelisted
 
             if (showBattery || showAutoRevoke) {
-                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                // HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                 BackgroundRestrictionSectionCard(
                     showBatteryOptimization = showBattery,
                     showAutoRevoke = showAutoRevoke,
@@ -408,14 +408,7 @@ private fun BackgroundRestrictionSectionCard(
             )
 
             if (showBatteryOptimization) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = stringResource(R.string.pref_ignore_battery_optimizations_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = stringResource(R.string.pref_ignore_battery_optimizations_summary),
                     style = MaterialTheme.typography.bodyMedium,
@@ -435,14 +428,7 @@ private fun BackgroundRestrictionSectionCard(
             }
 
             if (showAutoRevoke) {
-                Spacer(modifier = Modifier.height(if (showBatteryOptimization) 0.dp else 12.dp))
-                Text(
-                    text = stringResource(R.string.pref_disable_permission_monitoring_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(if (showBatteryOptimization) 0.dp else 8.dp))
                 Text(
                     text = stringResource(R.string.pref_disable_permission_monitoring_summary),
                     style = MaterialTheme.typography.bodyMedium,
