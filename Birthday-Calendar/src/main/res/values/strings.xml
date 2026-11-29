@@ -122,6 +122,7 @@
     <string name="card_no_contacts_data_summary">Add birthdays to your contacts in your Contacts app. They will then be automatically synchronized to your calendar.</string>
     <string name="card_custom_events_title">Beyond Birthdays</string>
     <string name="card_custom_events_summary">Sync any custom-labeled date from your address book – perfect for keeping track of your contacts\' anniversaries or their children’s and partners\' birthdays.</string>
+    <string name="dismiss">Dismiss</string>
 
     <string name="pref_additional_reminders_category">Additional Group Reminders</string>
     <string name="pref_additional_reminders_group_title">Contact Group Name</string>

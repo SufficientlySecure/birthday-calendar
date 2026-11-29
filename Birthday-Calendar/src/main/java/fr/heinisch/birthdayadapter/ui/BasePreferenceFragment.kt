@@ -40,6 +40,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import android.annotation.SuppressLint
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -156,6 +157,27 @@ private fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
         defaultPrefs.registerOnSharedPreferenceChangeListener(prefLabelsListener)
         onDispose {
             defaultPrefs.unregisterOnSharedPreferenceChangeListener(prefLabelsListener)
+        }
+    }
+
+    var isTipDismissed by remember {
+        mutableStateOf(defaultPrefs.getBoolean("dismissed_custom_events_tip", false))
+    }
+
+    LaunchedEffect(prefLabelsEnabled) {
+        if (prefLabelsEnabled && !defaultPrefs.getBoolean("dismissed_custom_events_tip", false)) {
+            defaultPrefs.edit { putBoolean("dismissed_custom_events_tip", true) }
+            isTipDismissed = true
+        }
+    }
+
+    val isOneMonthPassed = remember(context) {
+        try {
+            val installTime = context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime
+            val oneMonth = TimeUnit.DAYS.toMillis(30)
+            System.currentTimeMillis() - installTime >= oneMonth
+        } catch (_: Exception) {
+            true
         }
     }
 
@@ -387,8 +409,13 @@ private fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
             NoContactsEventsCard()
         }
 
-        if (isEnabled && hasReadContactsPermission && hasContactsEvents == true && !prefLabelsEnabled) {
-            CustomEventsInfoCard()
+        if (!isTipDismissed && isOneMonthPassed && isEnabled && hasReadContactsPermission && hasContactsEvents == true) {
+            CustomEventsInfoCard(
+                onDismiss = {
+                    defaultPrefs.edit { putBoolean("dismissed_custom_events_tip", true) }
+                    isTipDismissed = true
+                }
+            )
         }
 
         HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
@@ -551,7 +578,7 @@ private fun NoContactsEventsCard() {
 }
 
 @Composable
-private fun CustomEventsInfoCard() {
+private fun CustomEventsInfoCard(onDismiss: () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -562,12 +589,29 @@ private fun CustomEventsInfoCard() {
                 .fillMaxWidth()
                 .padding(16.dp)
         ) {
-            Text(
-                text = stringResource(R.string.card_custom_events_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.card_custom_events_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                androidx.compose.material3.IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.size(24.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(android.R.drawable.ic_menu_close_clear_cancel),
+                        contentDescription = stringResource(R.string.dismiss),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = stringResource(R.string.card_custom_events_summary),
