@@ -23,6 +23,9 @@ package fr.heinisch.birthdayadapter.ui
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
@@ -57,6 +60,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -183,6 +188,7 @@ private fun ExtendedPreferencesScreen() {
 
     var isIgnoringBattery by remember { mutableStateOf(false) }
     var isAutoRevokeWhitelisted by remember { mutableStateOf(true) }
+    var isDomainLinked by remember { mutableStateOf(true) }
 
     DisposableEffect(resumeTrigger, context) {
         try {
@@ -197,6 +203,22 @@ private fun ExtendedPreferencesScreen() {
                 isAutoRevokeWhitelisted = context.packageManager.isAutoRevokeWhitelisted
             } catch (_: Exception) {}
         }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            try {
+                val manager = context.getSystemService(android.content.pm.verify.domain.DomainVerificationManager::class.java)
+                val userState = manager?.getDomainVerificationUserState(context.packageName)
+                val hostToStateMap = userState?.hostToStateMap ?: emptyMap()
+                val state = hostToStateMap["androidapp.birthdayadapter.org"]
+                isDomainLinked = state == android.content.pm.verify.domain.DomainVerificationUserState.DOMAIN_STATE_VERIFIED ||
+                    state == android.content.pm.verify.domain.DomainVerificationUserState.DOMAIN_STATE_SELECTED
+            } catch (_: Exception) {
+                isDomainLinked = true
+            }
+        } else {
+            isDomainLinked = true
+        }
+
         onDispose {}
     }
 
@@ -608,6 +630,25 @@ private fun ExtendedPreferencesScreen() {
             // Advanced Category
             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
             PreferenceCategoryHeader(title = stringResource(R.string.pref_advanced_category))
+
+            if (!isDomainLinked) {
+                LinkVerificationCard(
+                    onOpenSettings = {
+                        try {
+                            val intent = Intent(Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS,
+                                Uri.parse("package:${context.packageName}"))
+                            context.startActivity(intent)
+                        } catch (_: Exception) {
+                            try {
+                                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.parse("package:${context.packageName}"))
+                                context.startActivity(intent)
+                            } catch (_: Exception) {}
+                        }
+                    }
+                )
+            }
+
             SwitchPreferenceItem(
                 title = stringResource(R.string.pref_group_filtering_title),
                 summary = stringResource(R.string.pref_group_filtering_summary),
@@ -1260,6 +1301,41 @@ private fun PreferenceItemContent(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LinkVerificationCard(onOpenSettings: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.card_link_verification_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.card_link_verification_summary),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Button(
+                onClick = onOpenSettings,
+                modifier = Modifier.align(Alignment.End)
+            ) {
+                Text(text = stringResource(R.string.card_auto_revoke_action))
             }
         }
     }

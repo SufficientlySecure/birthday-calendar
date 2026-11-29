@@ -116,6 +116,8 @@
     <string name="pref_ignore_battery_optimizations_summary">Allow the app to run in the background for regular synchronization without battery restrictions.</string>
     <string name="card_background_restriction_title">Android is currently restricting the app</string>
     <string name="card_auto_revoke_action">Open App Settings</string>
+    <string name="card_link_verification_title">Open contacts from calendar</string>
+    <string name="card_link_verification_summary">To open a contact directly from its calendar event, allow this app to handle androidapp.birthdayadapter.org links in your device settings. This is just a local shortcut – neither you nor your data ever go online.</string>
     <string name="card_no_contacts_data_title">No birthdays found</string>
     <string name="card_no_contacts_data_summary">This app doesn\'t store birthdays itself – it reads them from your Contacts app. Add dates to your contacts there so they can be included in your calendar.</string>
     <string name="card_custom_events_title">Beyond Birthdays</string>
