@@ -92,6 +92,8 @@ import fr.heinisch.birthdayadapter.util.AccountHelper
 import fr.heinisch.birthdayadapter.util.Constants
 import fr.heinisch.birthdayadapter.util.SyncStatusManager
 import fr.heinisch.birthdayadapter.util.VersionHelper
+import androidx.core.content.edit
+import androidx.preference.PreferenceManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -99,13 +101,6 @@ import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.seconds
-
-private val REQUIRED_PERMISSIONS = arrayOf(
-    Manifest.permission.GET_ACCOUNTS,
-    Manifest.permission.READ_CONTACTS,
-    Manifest.permission.READ_CALENDAR,
-    Manifest.permission.WRITE_CALENDAR,
-)
 
 class BasePreferenceFragment : Fragment() {
 
@@ -134,6 +129,7 @@ class BasePreferenceFragment : Fragment() {
 private fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    val prefEnabledKey = stringResource(R.string.pref_enabled_key)
 
     val accountHelper = remember(context) { AccountHelper(context) }
     val syncStatusPrefs = remember(context) {
@@ -209,7 +205,7 @@ private fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) { _ ->
-        val essentialPermissionsGranted = REQUIRED_PERMISSIONS.all { perm ->
+        val essentialPermissionsGranted = AccountHelper.REQUIRED_PERMISSIONS.all { perm ->
             ContextCompat.checkSelfPermission(context, perm) == PackageManager.PERMISSION_GRANTED
         }
 
@@ -218,16 +214,22 @@ private fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
                 accountHelper.addAccountAndSync()
                 launch(Dispatchers.Main) {
                     isEnabled = true
+                    PreferenceManager.getDefaultSharedPreferences(context).edit {
+                        putBoolean(prefEnabledKey, true)
+                    }
                 }
             }
         } else {
             isEnabled = false
+            PreferenceManager.getDefaultSharedPreferences(context).edit {
+                putBoolean(prefEnabledKey, false)
+            }
             Toast.makeText(context, R.string.permission_denied, Toast.LENGTH_LONG).show()
         }
     }
 
     fun checkAndRequestPermissions() {
-        val missingPermissions = REQUIRED_PERMISSIONS.filter { perm ->
+        val missingPermissions = AccountHelper.REQUIRED_PERMISSIONS.filter { perm ->
             ContextCompat.checkSelfPermission(context, perm) != PackageManager.PERMISSION_GRANTED
         }
 
@@ -236,6 +238,9 @@ private fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
                 accountHelper.addAccountAndSync()
                 launch(Dispatchers.Main) {
                     isEnabled = true
+                    PreferenceManager.getDefaultSharedPreferences(context).edit {
+                        putBoolean(prefEnabledKey, true)
+                    }
                 }
             }
         } else {
@@ -269,6 +274,17 @@ private fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
                 isIgnoringBattery = pm.isIgnoringBatteryOptimizations(context.packageName)
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
                     isAutoRevokeWhitelisted = context.packageManager.isAutoRevokeWhitelisted
+                }
+                coroutineScope.launch(Dispatchers.IO) {
+                    val activated = accountHelper.isAccountActivated()
+                    launch(Dispatchers.Main) {
+                        isEnabled = activated
+                        if (!activated) {
+                            PreferenceManager.getDefaultSharedPreferences(context).edit {
+                                putBoolean(prefEnabledKey, false)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -315,6 +331,9 @@ private fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
                 checkAndRequestPermissions()
             } else {
                 isEnabled = false
+                PreferenceManager.getDefaultSharedPreferences(context).edit {
+                    putBoolean(prefEnabledKey, false)
+                }
                 coroutineScope.launch(Dispatchers.IO) {
                     accountHelper.removeAccount()
                 }

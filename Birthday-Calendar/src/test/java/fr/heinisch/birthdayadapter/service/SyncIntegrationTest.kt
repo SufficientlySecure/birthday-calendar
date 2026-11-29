@@ -40,6 +40,7 @@ class SyncIntegrationTest {
         context = ApplicationProvider.getApplicationContext()
         val app = context as android.app.Application
         org.robolectric.Shadows.shadowOf(app).grantPermissions(
+            android.Manifest.permission.GET_ACCOUNTS,
             android.Manifest.permission.READ_CONTACTS,
             android.Manifest.permission.READ_CALENDAR,
             android.Manifest.permission.WRITE_CALENDAR

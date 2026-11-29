@@ -34,6 +34,7 @@ class AccountHelperTest {
         context = ApplicationProvider.getApplicationContext()
         shadowOf(context as Application).grantPermissions(
             Manifest.permission.GET_ACCOUNTS,
+            Manifest.permission.READ_CONTACTS,
             Manifest.permission.READ_CALENDAR,
             Manifest.permission.WRITE_CALENDAR
         )
@@ -132,5 +133,31 @@ class AccountHelperTest {
             .get()
             .filter { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.RUNNING }
         assertTrue("periodic_sync should be cancelled after removeAccount", periodicAfterRemove.isEmpty())
+    }
+
+    @Test
+    fun testIsAccountActivatedReturnsFalseWhenPermissionsMissing() {
+        val shadowApp = shadowOf(context as Application)
+        shadowApp.denyPermissions(
+            Manifest.permission.GET_ACCOUNTS,
+            Manifest.permission.READ_CONTACTS,
+            Manifest.permission.READ_CALENDAR,
+            Manifest.permission.WRITE_CALENDAR
+        )
+
+        assertFalse("Account should not be activated when permissions are missing", accountHelper.isAccountActivated())
+    }
+
+    @Test
+    fun testIsAccountActivatedReturnsFalseWhenPermissionRevoked() {
+        // First add account with all permissions granted
+        accountHelper.addAccountAndSync()
+        assertTrue(accountHelper.isAccountActivated())
+
+        // Revoke one permission (e.g., READ_CONTACTS)
+        val shadowApp = shadowOf(context as Application)
+        shadowApp.denyPermissions(Manifest.permission.READ_CONTACTS)
+
+        assertFalse("Account should not be activated when READ_CONTACTS is revoked", accountHelper.isAccountActivated())
     }
 }

@@ -116,7 +116,9 @@ class BaseActivity : AppCompatActivity() {
 
         if (prefs.getBoolean(getString(R.string.pref_enabled_key), false)) {
             val accountHelper = AccountHelper(this)
-            if (!accountHelper.isAccountActivated() && areAllPermissionsGranted()) {
+            if (!areAllPermissionsGranted()) {
+                prefs.edit { putBoolean(getString(R.string.pref_enabled_key), false) }
+            } else if (!accountHelper.isAccountActivated()) {
                 Executors.newSingleThreadExecutor().execute { accountHelper.addAccountAndSync() }
             }
         }
@@ -192,8 +194,12 @@ class BaseActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        PreferenceManager.getDefaultSharedPreferences(this)
-            .registerOnSharedPreferenceChangeListener(mySharedPreferenceChangeListener)
+        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+        prefs.registerOnSharedPreferenceChangeListener(mySharedPreferenceChangeListener)
+
+        if (!areAllPermissionsGranted() && prefs.getBoolean(getString(R.string.pref_enabled_key), false)) {
+            prefs.edit { putBoolean(getString(R.string.pref_enabled_key), false) }
+        }
     }
 
     override fun onPause() {

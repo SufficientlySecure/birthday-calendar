@@ -21,10 +21,13 @@
 
 package fr.heinisch.birthdayadapter.util
 
+import android.Manifest
 import android.accounts.Account
 import android.accounts.AccountManager
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Bundle
+import androidx.core.content.ContextCompat
 import androidx.work.Data
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
@@ -39,6 +42,47 @@ import java.util.concurrent.TimeUnit
 
 class AccountHelper(private val mContext: Context) {
 
+    companion object {
+        val REQUIRED_PERMISSIONS = arrayOf(
+            Manifest.permission.GET_ACCOUNTS,
+            Manifest.permission.READ_CONTACTS,
+            Manifest.permission.READ_CALENDAR,
+            Manifest.permission.WRITE_CALENDAR
+        )
+    }
+
+    /**
+     * Checks whether all required runtime permissions are granted.
+     */
+    fun hasAllPermissions(): Boolean {
+        for (permission in REQUIRED_PERMISSIONS) {
+            if (ContextCompat.checkSelfPermission(mContext, permission) != PackageManager.PERMISSION_GRANTED) {
+                return false
+            }
+        }
+        return true
+    }
+
+    /**
+     * Checks whether the account exists in AccountManager regardless of runtime permissions.
+     */
+    fun isAccountExistInAccountManager(): Boolean {
+        val am = AccountManager.get(mContext)
+
+        try {
+            val availableAccounts = am.getAccountsByType(mContext.getString(R.string.account_type))
+            for (currentAccount in availableAccounts) {
+                if (currentAccount.name == Constants.getAccountName(mContext)) {
+                    return true
+                }
+            }
+        } catch (e: SecurityException) {
+            Log.w(Constants.TAG, "SecurityException checking accounts", e)
+        }
+
+        return false
+    }
+
     /**
      * Ensures the account exists, schedules the periodic sync, and triggers an immediate sync.
      */
@@ -48,7 +92,7 @@ class AccountHelper(private val mContext: Context) {
         // Clear any old events before creating a new account and calendar
         CalendarHelper.clearAllEvents(mContext)
 
-        if (!isAccountActivated()) {
+        if (!isAccountExistInAccountManager()) {
             Log.d(Constants.TAG, "Account does not exist. Adding account...")
 
             val am = AccountManager.get(mContext)
@@ -158,22 +202,9 @@ class AccountHelper(private val mContext: Context) {
     }
 
     /**
-     * Checks whether the account is enabled or not
+     * Checks whether the account is enabled and all required runtime permissions are granted.
      */
     fun isAccountActivated(): Boolean {
-        val am = AccountManager.get(mContext)
-
-        try {
-            val availableAccounts = am.getAccountsByType(mContext.getString(R.string.account_type))
-            for (currentAccount in availableAccounts) {
-                if (currentAccount.name == Constants.getAccountName(mContext)) {
-                    return true
-                }
-            }
-        } catch (e: SecurityException) {
-            Log.w(Constants.TAG, "SecurityException checking accounts", e)
-        }
-
-        return false
+        return hasAllPermissions() && isAccountExistInAccountManager()
     }
 }
