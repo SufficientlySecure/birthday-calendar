@@ -473,7 +473,19 @@ public class BirthdayWorker extends Worker {
         return existingUids;
     }
 
-    Map<String, List<String>> getRawContactGroupTitles(ContentResolver contentResolver) {
+    public static boolean hasContactsEventsToSync(Context context) {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+            return false;
+        }
+        try (Cursor cursor = queryContactsEvents(context, context.getContentResolver())) {
+            return cursor != null && cursor.getCount() > 0;
+        } catch (Exception e) {
+            Log.e(Constants.TAG, "Error checking contacts events to sync", e);
+            return false;
+        }
+    }
+
+    public static Map<String, List<String>> queryRawContactGroupTitles(ContentResolver contentResolver) {
         Map<String, String> groupIdToTitleMap = new HashMap<>();
         final String[] groupProjection = {ContactsContract.Groups._ID, ContactsContract.Groups.TITLE};
         final String groupSelection = ContactsContract.Groups.DELETED + " = 0";
@@ -524,7 +536,11 @@ public class BirthdayWorker extends Worker {
         return rawContactToGroupTitlesMap;
     }
 
-    private Map<String, Account> getRawContactAccounts(ContentResolver contentResolver) {
+    public Map<String, List<String>> getRawContactGroupTitles(ContentResolver contentResolver) {
+        return queryRawContactGroupTitles(contentResolver);
+    }
+
+    private static Map<String, Account> getRawContactAccounts(ContentResolver contentResolver) {
         Map<String, Account> accountsMap = new HashMap<>();
         final String[] projection = {
                 ContactsContract.RawContacts._ID,
@@ -552,7 +568,7 @@ public class BirthdayWorker extends Worker {
         return accountsMap;
     }
 
-    Cursor getContactsEvents(Context context, ContentResolver contentResolver) throws OperationCanceledException {
+    public static Cursor queryContactsEvents(Context context, ContentResolver contentResolver) throws OperationCanceledException {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
             Log.e(Constants.TAG, "Missing READ_CONTACTS permission!");
             return null;
@@ -565,7 +581,7 @@ public class BirthdayWorker extends Worker {
         SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
         boolean groupFilteringEnabled = sharedPreferences.getBoolean(context.getString(R.string.pref_group_filtering_key), context.getResources().getBoolean(R.bool.pref_group_filtering_def));
 
-        Map<String, List<String>> contactGroupMembership = getRawContactGroupTitles(contentResolver);
+        Map<String, List<String>> contactGroupMembership = queryRawContactGroupTitles(contentResolver);
         Map<String, Account> rawContactAccounts = getRawContactAccounts(contentResolver);
         HashMap<Account, HashSet<String>> blacklist = ProviderHelper.getAccountBlacklist(context);
         HashSet<String> addedEventsIdentifiers = new HashSet<>();
@@ -680,6 +696,10 @@ public class BirthdayWorker extends Worker {
         }
 
         return resultCursor;
+    }
+
+    public Cursor getContactsEvents(Context context, ContentResolver contentResolver) throws OperationCanceledException {
+        return queryContactsEvents(context, contentResolver);
     }
 
     private String generateTitle(Context context, int eventType, Cursor cursor,

@@ -32,6 +32,7 @@ import java.util.Calendar
 import java.util.TimeZone
 import java.util.concurrent.Executors
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -697,5 +698,30 @@ class BirthdayWorkerTest {
         )
         assertNull(emptyTitle)
         cursor.close()
+    }
+
+    @Test
+    fun testHasContactsEventsToSyncReturnsFalseWhenPermissionDenied() {
+        shadowOf(context as Application).denyPermissions(Manifest.permission.READ_CONTACTS)
+        assertFalse(BirthdayWorker.hasContactsEventsToSync(context))
+    }
+
+    @Test
+    fun testHasContactsEventsToSyncReturnsFalseWhenNoEvents() {
+        shadowOf(context as Application).grantPermissions(Manifest.permission.READ_CONTACTS)
+        fakeContactsProvider.events.clear()
+        assertFalse(BirthdayWorker.hasContactsEventsToSync(context))
+    }
+
+    @Test
+    fun testHasContactsEventsToSyncReturnsTrueWhenEventsExist() {
+        shadowOf(context as Application).grantPermissions(Manifest.permission.READ_CONTACTS)
+        fakeContactsProvider.events.clear()
+        fakeContactsProvider.rawContacts.clear()
+        fakeContactsProvider.rawContacts.add(Triple("1", "account@test.com", "com.google"))
+        fakeContactsProvider.events.add(
+            FakeContactsProvider.FakeEvent("1", "John", "lk_john", "1990-05-15", ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY, null, "1")
+        )
+        assertTrue(BirthdayWorker.hasContactsEventsToSync(context))
     }
 }

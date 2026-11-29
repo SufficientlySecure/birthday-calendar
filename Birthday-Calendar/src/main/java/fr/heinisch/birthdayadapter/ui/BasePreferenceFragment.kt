@@ -186,7 +186,7 @@ private fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
     // Observe SyncStatusManager to update lastSyncTimestamp when worker finishes
     DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.Observer<Boolean> { syncing ->
-            if (syncing == false) {
+            if (!syncing) {
                 lastSyncTimestamp = syncStatusPrefs.getLong("last_sync_timestamp", 0)
             }
         }
@@ -278,6 +278,26 @@ private fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
         }
     }
 
+    val hasReadContactsPermission = ContextCompat.checkSelfPermission(
+        context,
+        Manifest.permission.READ_CONTACTS
+    ) == PackageManager.PERMISSION_GRANTED
+
+    var hasContactsEvents by remember { mutableStateOf<Boolean?>(null) }
+
+    LaunchedEffect(isEnabled, lastSyncTimestamp, hasReadContactsPermission) {
+        if (isEnabled && hasReadContactsPermission) {
+            coroutineScope.launch(Dispatchers.IO) {
+                val hasEvents = fr.heinisch.birthdayadapter.service.BirthdayWorker.hasContactsEventsToSync(context)
+                launch(Dispatchers.Main) {
+                    hasContactsEvents = hasEvents
+                }
+            }
+        } else {
+            hasContactsEvents = null
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -314,6 +334,11 @@ private fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
                 context.startActivity(intent)
             }
         )
+
+        if (isEnabled && hasReadContactsPermission && hasContactsEvents == false) {
+            // HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+            NoContactsEventsCard()
+        }
 
         HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
 
@@ -442,6 +467,34 @@ private fun BackgroundRestrictionSectionCard(
                     Text(text = stringResource(R.string.card_auto_revoke_action))
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun NoContactsEventsCard() {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.card_no_contacts_data_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.card_no_contacts_data_summary),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
