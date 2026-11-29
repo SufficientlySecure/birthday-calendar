@@ -130,6 +130,34 @@ private fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val prefEnabledKey = stringResource(R.string.pref_enabled_key)
+    val defaultPrefs = remember(context) { PreferenceManager.getDefaultSharedPreferences(context) }
+    val prefTitleEnableKey = stringResource(R.string.pref_title_enable_key)
+    var prefLabelsEnabled by remember {
+        mutableStateOf(
+            defaultPrefs.getBoolean(
+                prefTitleEnableKey,
+                context.resources.getBoolean(R.bool.pref_title_enable_def)
+            )
+        )
+    }
+
+    val prefLabelsListener = remember {
+        SharedPreferences.OnSharedPreferenceChangeListener { sharedPreferences, key ->
+            if (key == prefTitleEnableKey) {
+                prefLabelsEnabled = sharedPreferences.getBoolean(
+                    prefTitleEnableKey,
+                    context.resources.getBoolean(R.bool.pref_title_enable_def)
+                )
+            }
+        }
+    }
+
+    DisposableEffect(defaultPrefs) {
+        defaultPrefs.registerOnSharedPreferenceChangeListener(prefLabelsListener)
+        onDispose {
+            defaultPrefs.unregisterOnSharedPreferenceChangeListener(prefLabelsListener)
+        }
+    }
 
     val accountHelper = remember(context) { AccountHelper(context) }
     val syncStatusPrefs = remember(context) {
@@ -359,6 +387,10 @@ private fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
             NoContactsEventsCard()
         }
 
+        if (isEnabled && hasReadContactsPermission && hasContactsEvents == true && !prefLabelsEnabled) {
+            CustomEventsInfoCard()
+        }
+
         HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
 
         // Calendar Category
@@ -511,6 +543,34 @@ private fun NoContactsEventsCard() {
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = stringResource(R.string.card_no_contacts_data_summary),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun CustomEventsInfoCard() {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.card_custom_events_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.card_custom_events_summary),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
