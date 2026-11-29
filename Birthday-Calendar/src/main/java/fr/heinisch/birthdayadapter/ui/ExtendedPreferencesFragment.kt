@@ -63,6 +63,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -189,6 +190,9 @@ private fun ExtendedPreferencesScreen() {
     var isIgnoringBattery by remember { mutableStateOf(false) }
     var isAutoRevokeWhitelisted by remember { mutableStateOf(true) }
     var isDomainLinked by remember { mutableStateOf(true) }
+    var isLinkVerificationDismissed by remember {
+        mutableStateOf(prefs.getBoolean("dismissed_link_verification", false))
+    }
 
     DisposableEffect(resumeTrigger, context) {
         try {
@@ -312,6 +316,9 @@ private fun ExtendedPreferencesScreen() {
                 }
                 resources.getString(R.string.pref_additional_reminders_group_key) -> {
                     additionalRemindersGroup = sharedPreferences.getString(key, "") ?: ""
+                }
+                "dismissed_link_verification" -> {
+                    isLinkVerificationDismissed = sharedPreferences.getBoolean(key, false)
                 }
                 else -> {
                     titleConfigs.forEach { (keyRes, _, _) ->
@@ -631,7 +638,7 @@ private fun ExtendedPreferencesScreen() {
             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
             PreferenceCategoryHeader(title = stringResource(R.string.pref_advanced_category))
 
-            if (!isDomainLinked) {
+            if (!isDomainLinked && !isLinkVerificationDismissed) {
                 LinkVerificationCard(
                     onOpenSettings = {
                         try {
@@ -645,6 +652,10 @@ private fun ExtendedPreferencesScreen() {
                                 context.startActivity(intent)
                             } catch (_: Exception) {}
                         }
+                    },
+                    onDismiss = {
+                        prefs.edit { putBoolean("dismissed_link_verification", true) }
+                        isLinkVerificationDismissed = true
                     }
                 )
             }
@@ -1307,7 +1318,10 @@ private fun PreferenceItemContent(
 }
 
 @Composable
-private fun LinkVerificationCard(onOpenSettings: () -> Unit) {
+private fun LinkVerificationCard(
+    onOpenSettings: () -> Unit,
+    onDismiss: () -> Unit
+) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -1318,12 +1332,29 @@ private fun LinkVerificationCard(onOpenSettings: () -> Unit) {
                 .fillMaxWidth()
                 .padding(16.dp)
         ) {
-            Text(
-                text = stringResource(R.string.card_link_verification_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.card_link_verification_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.size(24.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(android.R.drawable.ic_menu_close_clear_cancel),
+                        contentDescription = stringResource(R.string.dismiss),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = stringResource(R.string.card_link_verification_summary),
