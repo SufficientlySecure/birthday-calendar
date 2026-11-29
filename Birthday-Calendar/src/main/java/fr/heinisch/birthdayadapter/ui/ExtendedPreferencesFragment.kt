@@ -100,6 +100,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.edit
+import androidx.core.net.toUri
 import androidx.core.graphics.toColorInt
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
@@ -638,28 +639,6 @@ private fun ExtendedPreferencesScreen() {
             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
             PreferenceCategoryHeader(title = stringResource(R.string.pref_advanced_category))
 
-            if (!isDomainLinked && !isLinkVerificationDismissed) {
-                LinkVerificationCard(
-                    onOpenSettings = {
-                        try {
-                            val intent = Intent(Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS,
-                                Uri.parse("package:${context.packageName}"))
-                            context.startActivity(intent)
-                        } catch (_: Exception) {
-                            try {
-                                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                    Uri.parse("package:${context.packageName}"))
-                                context.startActivity(intent)
-                            } catch (_: Exception) {}
-                        }
-                    },
-                    onDismiss = {
-                        prefs.edit { putBoolean("dismissed_link_verification", true) }
-                        isLinkVerificationDismissed = true
-                    }
-                )
-            }
-
             SwitchPreferenceItem(
                 title = stringResource(R.string.pref_group_filtering_title),
                 summary = stringResource(R.string.pref_group_filtering_summary),
@@ -679,6 +658,34 @@ private fun ExtendedPreferencesScreen() {
                     prefs.edit { putBoolean(resources.getString(R.string.pref_name_format_key), checked) }
                 }
             )
+
+            // Link verification card, so contacts can be opened form calendar events
+            if (!isDomainLinked && !isLinkVerificationDismissed) {
+                LinkVerificationCard(
+                    onOpenSettings = {
+                        try {
+                            val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                Intent(Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS,
+                                    "package:${context.packageName}".toUri())
+                            } else {
+                                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    "package:${context.packageName}".toUri())
+                            }
+                            context.startActivity(intent)
+                        } catch (_: Exception) {
+                            try {
+                                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    "package:${context.packageName}".toUri())
+                                context.startActivity(intent)
+                            } catch (_: Exception) {}
+                        }
+                    },
+                    onDismiss = {
+                        prefs.edit { putBoolean("dismissed_link_verification", true) }
+                        isLinkVerificationDismissed = true
+                    }
+                )
+            }
         }
 
         // Buy Section (if free version)
