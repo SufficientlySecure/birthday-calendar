@@ -184,4 +184,13 @@
     <string name="pref_background_category">Фонова робота</string>
     <string name="pref_ignore_battery_optimizations_title">Дозволити фонову роботу</string>
     <string name="pref_ignore_battery_optimizations_summary">Дозволити застосунку працювати нафоні для регулярної синхронізації, без обмежень споживання заряду.</string>
+    <string name="card_background_restriction_title">Наразі Android обмежує використання застосунка</string>
+    <string name="card_auto_revoke_action">Відкрити Налаштування застосунка</string>
+    <string name="card_link_verification_title">Відкрити контакти з календаря</string>
+    <string name="card_link_verification_summary">Щоб відкрити контакт напряму з події в календарі, надайте застосунку дозвіл працювати з посиланнями androidapp.birthdayadapter.org через налаштування вашого девайса. Це локальне посилання - ні ви, ні ваші дані не передаютьсяюю</string>
+    <string name="card_no_contacts_data_title">Днів народження не знайдено</string>
+    <string name="card_no_contacts_data_summary">Цей застосунок не зберігає дні народження - він бере їх з ваших Контактів. Додайте дати у ваші контакти і вони з\'являться у вашому календарі.</string>
+    <string name="card_custom_events_title">Окрім днів народження</string>
+    <string name="card_custom_events_summary">Хочете відслідковувати інші важливі дати? Відкрийте Контакти, додайте дату з власним описом (н.п. \"День народження дитини\" чи \"Робоча річниця\"), і вона буде синхронізована у вашому календарі.</string>
+    <string name="dismiss">Відмінити</string>
 </resources>
