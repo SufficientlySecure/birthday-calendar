@@ -85,8 +85,11 @@ public class MySharedPreferenceChangeListener implements SharedPreferences.OnSha
 
         // Keys that should not trigger a sync or are handled elsewhere
         String forceSyncKey = mContext.getString(R.string.pref_force_sync_key);
+        // Enabling/disabling is handled by AccountHelper (addAccountAndSync/removeAccount).
+        // Syncing here would re-schedule the periodic sync while the account is being removed.
+        String enabledKey = mContext.getString(R.string.pref_enabled_key);
 
-        if (key.equals(forceSyncKey)) {
+        if (key.equals(forceSyncKey) || key.equals(enabledKey)) {
             return;
         }
 

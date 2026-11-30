@@ -115,8 +115,7 @@ class PreferenceSyncTriggerTest {
     @Test
     fun testDifferentialSyncKeysTriggerDifferentialSyncWork() {
         val differentialKeys = listOf(
-            context.getString(R.string.pref_group_filtering_key),
-            context.getString(R.string.pref_enabled_key)
+            context.getString(R.string.pref_group_filtering_key)
         )
 
         val workManager = WorkManager.getInstance(context)
@@ -136,10 +135,11 @@ class PreferenceSyncTriggerTest {
     }
 
     @Test
-    fun testIgnoredKeysAndNullKeyDoNotTriggerSyncWork() {
+    fun testIgnoredKeysEnabledKeyAndNullKeyDoNotTriggerSyncWork() {
         val forceSyncKey = context.getString(R.string.pref_force_sync_key)
 
         listener.onSharedPreferenceChanged(prefs, forceSyncKey)
+        listener.onSharedPreferenceChanged(prefs, context.getString(R.string.pref_enabled_key))
         listener.onSharedPreferenceChanged(prefs, null)
 
         assertTrue(getActiveWorkInfosForUniqueWork("full_resync").isEmpty())
