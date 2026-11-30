@@ -781,6 +781,33 @@ class BirthdayWorkerTest {
     }
 
     @Test
+    fun testStoppedWorkerDoesNotWriteEvents() {
+        // Add the account directly so that no background sync is enqueued.
+        android.accounts.AccountManager.get(context).addAccountExplicitly(
+            android.accounts.Account(
+                fr.heinisch.birthdayadapter.util.Constants.getAccountName(context),
+                context.getString(R.string.account_type)
+            ),
+            null,
+            null
+        )
+        fakeContactsProvider.rawContacts.add(Triple("1", "a@b.com", "com.google"))
+        fakeContactsProvider.events.add(
+            FakeContactsProvider.FakeEvent("1", "Alice", "lk_alice", "1990-06-20", ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY, null, "1")
+        )
+
+        val worker = io.mockk.spyk(createWorker(BirthdayWorker.ACTION_SYNC))
+        every { worker.isStopped } returns true
+
+        worker.doWork()
+
+        assertTrue(fakeCalendarProvider.events.isEmpty())
+        val lastSync = context.getSharedPreferences("sync_status_prefs", Context.MODE_PRIVATE)
+            .getLong("last_sync_timestamp", 0L)
+        assertEquals(0L, lastSync)
+    }
+
+    @Test
     fun testHasContactsEventsToSyncReturnsFalseWhenPermissionDenied() {
         shadowOf(context as Application).denyPermissions(Manifest.permission.READ_CONTACTS)
         assertFalse(BirthdayWorker.hasContactsEventsToSync(context))
