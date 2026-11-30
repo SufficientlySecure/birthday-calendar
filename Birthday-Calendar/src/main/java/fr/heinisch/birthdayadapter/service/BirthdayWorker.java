@@ -94,6 +94,9 @@ public class BirthdayWorker extends Worker {
 
     private static final Object sSyncLock = new Object();
 
+    /** Maximum number of operations per applyBatch() call, to stay below the Binder limit. */
+    private static final int MAX_BATCH_SIZE = 200;
+
     private static final int NOTIFICATION_ID = 3105;
     private static final String NOTIFICATION_CHANNEL_ID = "birthday_sync_channel";
 
@@ -407,7 +410,7 @@ public class BirthdayWorker extends Worker {
                                 }
                             }
 
-                            if (operationList.size() > 200) {
+                            if (operationList.size() > MAX_BATCH_SIZE) {
                                 writeFailed |= !applyBatchOperations(contentResolver, operationList);
                                 backRef = 0;
                                 operationList.clear();
@@ -434,12 +437,21 @@ public class BirthdayWorker extends Worker {
                 deletedEventsCount = existingEventUids.size();
                 Log.d(Constants.TAG, "Deleting " + deletedEventsCount + " old events.");
                 ArrayList<ContentProviderOperation> deleteOperationList = new ArrayList<>();
+                boolean deleteFailed = false;
                 for (String uid : existingEventUids) {
                     deleteOperationList.add(ContentProviderOperation.newDelete(CalendarHelper.getBirthdayAdapterUri(context, CalendarContract.Events.CONTENT_URI))
                             .withSelection(CalendarContract.Events.UID_2445 + " = ?", new String[]{uid})
                             .build());
+                    // Flush in chunks: one huge batch can exceed the Binder transaction limit
+                    if (deleteOperationList.size() >= MAX_BATCH_SIZE) {
+                        deleteFailed |= !applyBatchOperations(contentResolver, deleteOperationList);
+                        deleteOperationList.clear();
+                    }
                 }
-                if (!applyBatchOperations(contentResolver, deleteOperationList)) {
+                if (!deleteOperationList.isEmpty()) {
+                    deleteFailed |= !applyBatchOperations(contentResolver, deleteOperationList);
+                }
+                if (deleteFailed) {
                     Log.w(Constants.TAG, "Deleting old events failed, retrying later.");
                     return false;
                 }

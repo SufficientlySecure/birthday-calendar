@@ -3,6 +3,8 @@ package fr.heinisch.birthdayadapter.service
 import android.Manifest
 import android.app.Application
 import android.content.ContentProvider
+import android.content.ContentProviderOperation
+import android.content.ContentProviderResult
 import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.ContentValues
@@ -54,8 +56,14 @@ class BirthdayWorkerTest {
         val events = mutableListOf<Pair<Long, ContentValues>>()
         val reminders = mutableListOf<Pair<Long, ContentValues>>()
         var failEventInserts = false
+        val batchSizes = mutableListOf<Int>()
 
         override fun onCreate(): Boolean = true
+
+        override fun applyBatch(operations: ArrayList<ContentProviderOperation>): Array<ContentProviderResult> {
+            batchSizes.add(operations.size)
+            return super.applyBatch(operations)
+        }
 
         override fun query(
             uri: Uri,
@@ -841,6 +849,29 @@ class BirthdayWorkerTest {
         // Old events must not be deleted when the new ones could not be written
         assertEquals(oldEventIds, fakeCalendarProvider.events.map { it.first }.toSet())
         assertEquals(1L, syncPrefs.getLong("last_sync_timestamp", 0L))
+    }
+
+    @Test
+    fun testDeletesAreSplitIntoBoundedBatches() {
+        addAccountWithoutSync()
+        val contacts = 30 // 30 contacts * 9 years = 270 events
+        for (i in 1..contacts) {
+            fakeContactsProvider.rawContacts.add(Triple("$i", "a@b.com", "com.google"))
+            fakeContactsProvider.events.add(
+                FakeContactsProvider.FakeEvent("$i", "Contact $i", "lk_$i", "1990-06-20", ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY, null, "$i")
+            )
+        }
+        assertEquals(ListenableWorker.Result.success(), createWorker(BirthdayWorker.ACTION_SYNC).doWork())
+        assertEquals(contacts * 9, fakeCalendarProvider.events.size)
+
+        // Remove every contact: all 270 events must be deleted
+        fakeContactsProvider.events.clear()
+        fakeCalendarProvider.batchSizes.clear()
+        assertEquals(ListenableWorker.Result.success(), createWorker(BirthdayWorker.ACTION_SYNC).doWork())
+
+        assertTrue(fakeCalendarProvider.events.isEmpty())
+        assertTrue("Expected the deletes to be split", fakeCalendarProvider.batchSizes.size >= 2)
+        assertTrue(fakeCalendarProvider.batchSizes.all { it <= 200 })
     }
 
     @Test
