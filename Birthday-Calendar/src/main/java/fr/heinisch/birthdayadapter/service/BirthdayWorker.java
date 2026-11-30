@@ -47,6 +47,7 @@ import android.text.TextUtils;
 import android.text.format.DateUtils;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.VisibleForTesting;
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
@@ -54,7 +55,7 @@ import androidx.work.ForegroundInfo;
 import androidx.work.Worker;
 import androidx.work.WorkerParameters;
 
-import java.text.ParseException;
+import java.text.ParsePosition;
 import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.time.MonthDay;
@@ -72,6 +73,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 
 import fr.heinisch.birthdayadapter.R;
 import fr.heinisch.birthdayadapter.provider.BirthdayAdapterContract;
@@ -1027,6 +1029,12 @@ public class BirthdayWorker extends Worker {
         }
     }
 
+    /**
+     * Some contact sources append a time to the date (e.g. "1990-05-12T00:00:00Z"). Such a suffix
+     * is accepted; any other trailing text makes the date invalid.
+     */
+    private static final Pattern TRAILING_TIME_PATTERN = Pattern.compile("^[T ]\\d{1,2}:\\d{2}.*$");
+
     private ParsedEventDate parseStringWithSimpleDateFormat(String input, String format, boolean hasYearFormat) {
         String effectiveFormat = hasYearFormat ? format : "yyyy " + format;
         String effectiveInput = hasYearFormat ? input : "2000 " + input;
@@ -1034,20 +1042,41 @@ public class BirthdayWorker extends Worker {
         SimpleDateFormat dateFormat = new SimpleDateFormat(effectiveFormat, Locale.US);
         dateFormat.setTimeZone(TimeZone.getTimeZone("UTC"));
         dateFormat.setLenient(false);
-        try {
-            Date parsedDate = dateFormat.parse(effectiveInput);
-            if (parsedDate == null) {
-                return null;
-            }
-            Calendar cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
-            cal.setTime(parsedDate);
-            int month = cal.get(Calendar.MONTH) + 1;
-            int day = cal.get(Calendar.DAY_OF_MONTH);
-            MonthDay monthDay = MonthDay.of(month, day);
-            Integer birthYear = hasYearFormat ? cal.get(Calendar.YEAR) : null;
-            return new ParsedEventDate(monthDay, birthYear);
-        } catch (ParseException e) {
+
+        ParsePosition position = new ParsePosition(0);
+        Date parsedDate = dateFormat.parse(effectiveInput, position);
+        if (parsedDate == null || position.getErrorIndex() >= 0) {
             return null;
         }
+        String rest = effectiveInput.substring(position.getIndex());
+        if (!rest.isEmpty() && !TRAILING_TIME_PATTERN.matcher(rest).matches()) {
+            return null;
+        }
+
+        Calendar cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+        cal.setTime(parsedDate);
+        int month = cal.get(Calendar.MONTH) + 1;
+        int day = cal.get(Calendar.DAY_OF_MONTH);
+        MonthDay monthDay = MonthDay.of(month, day);
+        Integer birthYear = null;
+        if (hasYearFormat) {
+            int currentYear = Calendar.getInstance(TimeZone.getTimeZone("UTC")).get(Calendar.YEAR);
+            birthYear = pivotTwoDigitYear(cal.get(Calendar.YEAR), currentYear);
+        }
+        return new ParsedEventDate(monthDay, birthYear);
+    }
+
+    /**
+     * Maps a two-digit year (e.g. "05/12/90") to the most recent matching year not in the future,
+     * so the age is kept instead of being silently dropped. Other years are returned unchanged.
+     */
+    @VisibleForTesting
+    static int pivotTwoDigitYear(int year, int currentYear) {
+        if (year < 0 || year >= 100) {
+            return year;
+        }
+        int century = (currentYear / 100) * 100;
+        int candidate = century + year;
+        return candidate > currentYear ? candidate - 100 : candidate;
     }
 }
