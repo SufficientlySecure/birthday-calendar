@@ -485,6 +485,26 @@ public class BirthdayWorker extends Worker {
         }
     }
 
+    public static boolean hasCustomContactsEventsToSync(Context context) {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+            return false;
+        }
+        try (Cursor cursor = queryContactsEvents(context, context.getContentResolver())) {
+            if (cursor == null) return false;
+            int typeColumn = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Event.TYPE);
+            while (cursor.moveToNext()) {
+                int type = cursor.getInt(typeColumn);
+                if (type != ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY) {
+                    return true;
+                }
+            }
+            return false;
+        } catch (Exception e) {
+            Log.e(Constants.TAG, "Error checking custom contacts events to sync", e);
+            return false;
+        }
+    }
+
     public static Map<String, List<String>> queryRawContactGroupTitles(ContentResolver contentResolver) {
         Map<String, String> groupIdToTitleMap = new HashMap<>();
         final String[] groupProjection = {ContactsContract.Groups._ID, ContactsContract.Groups.TITLE};

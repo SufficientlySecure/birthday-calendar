@@ -127,48 +127,13 @@ class BasePreferenceFragment : Fragment() {
 }
 
 @Composable
-private fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
+internal fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val prefEnabledKey = stringResource(R.string.pref_enabled_key)
     val defaultPrefs = remember(context) { PreferenceManager.getDefaultSharedPreferences(context) }
-    val prefTitleEnableKey = stringResource(R.string.pref_title_enable_key)
-    var prefLabelsEnabled by remember {
-        mutableStateOf(
-            defaultPrefs.getBoolean(
-                prefTitleEnableKey,
-                context.resources.getBoolean(R.bool.pref_title_enable_def)
-            )
-        )
-    }
-
-    val prefLabelsListener = remember {
-        SharedPreferences.OnSharedPreferenceChangeListener { sharedPreferences, key ->
-            if (key == prefTitleEnableKey) {
-                prefLabelsEnabled = sharedPreferences.getBoolean(
-                    prefTitleEnableKey,
-                    context.resources.getBoolean(R.bool.pref_title_enable_def)
-                )
-            }
-        }
-    }
-
-    DisposableEffect(defaultPrefs) {
-        defaultPrefs.registerOnSharedPreferenceChangeListener(prefLabelsListener)
-        onDispose {
-            defaultPrefs.unregisterOnSharedPreferenceChangeListener(prefLabelsListener)
-        }
-    }
-
     var isTipDismissed by remember {
         mutableStateOf(defaultPrefs.getBoolean("dismissed_custom_events_tip", false))
-    }
-
-    LaunchedEffect(prefLabelsEnabled) {
-        if (prefLabelsEnabled && !defaultPrefs.getBoolean("dismissed_custom_events_tip", false)) {
-            defaultPrefs.edit { putBoolean("dismissed_custom_events_tip", true) }
-            isTipDismissed = true
-        }
     }
 
     val isOneMonthPassed = remember(context) {
@@ -350,19 +315,78 @@ private fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
     ) == PackageManager.PERMISSION_GRANTED
 
     var hasContactsEvents by remember { mutableStateOf<Boolean?>(null) }
+    var hasCustomContactsEvents by remember { mutableStateOf<Boolean?>(null) }
 
     LaunchedEffect(isEnabled, lastSyncTimestamp, hasReadContactsPermission) {
         if (isEnabled && hasReadContactsPermission) {
             coroutineScope.launch(Dispatchers.IO) {
                 val hasEvents = fr.heinisch.birthdayadapter.service.BirthdayWorker.hasContactsEventsToSync(context)
+                val hasCustom = fr.heinisch.birthdayadapter.service.BirthdayWorker.hasCustomContactsEventsToSync(context)
                 launch(Dispatchers.Main) {
                     hasContactsEvents = hasEvents
+                    hasCustomContactsEvents = hasCustom
+                    if (hasCustom == true && !defaultPrefs.getBoolean("dismissed_custom_events_tip", false)) {
+                        defaultPrefs.edit { putBoolean("dismissed_custom_events_tip", true) }
+                        isTipDismissed = true
+                    }
                 }
             }
         } else {
             hasContactsEvents = null
+            hasCustomContactsEvents = null
         }
     }
+
+    BasePreferenceScreenContent(
+        isEnabled = isEnabled,
+        hasReadContactsPermission = hasReadContactsPermission,
+        hasContactsEvents = hasContactsEvents,
+        hasCustomContactsEvents = hasCustomContactsEvents,
+        isTipDismissed = isTipDismissed,
+        isOneMonthPassed = isOneMonthPassed,
+        syncSummary = syncSummary,
+        isFullVersion = isFullVersion,
+        isIgnoringBattery = isIgnoringBattery,
+        isAutoRevokeWhitelisted = isAutoRevokeWhitelisted,
+        onEnableChange = { checked ->
+            if (checked) {
+                checkAndRequestPermissions()
+            } else {
+                isEnabled = false
+                defaultPrefs.edit { putBoolean(prefEnabledKey, false) }
+                coroutineScope.launch(Dispatchers.IO) {
+                    accountHelper.removeAccount()
+                }
+            }
+        },
+        onForceSync = {
+            SyncStatusManager.getInstance().setSyncing(isSyncing = true)
+            accountHelper.differentialSync()
+        },
+        onDismissTip = {
+            defaultPrefs.edit { putBoolean("dismissed_custom_events_tip", true) }
+            isTipDismissed = true
+        }
+    )
+}
+
+@Composable
+internal fun BasePreferenceScreenContent(
+    isEnabled: Boolean,
+    hasReadContactsPermission: Boolean,
+    hasContactsEvents: Boolean?,
+    hasCustomContactsEvents: Boolean? = false,
+    isTipDismissed: Boolean,
+    isOneMonthPassed: Boolean,
+    syncSummary: String,
+    isFullVersion: Boolean,
+    isIgnoringBattery: Boolean,
+    isAutoRevokeWhitelisted: Boolean,
+    onEnableChange: (Boolean) -> Unit,
+    onForceSync: () -> Unit,
+    onDismissTip: () -> Unit
+) {
+    val context = LocalContext.current
 
     Column(
         modifier = Modifier
@@ -375,20 +399,9 @@ private fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
             title = stringResource(R.string.pref_enable_switch),
             summary = stringResource(R.string.pref_enable_summary),
             iconRes = R.drawable.ic_cake,
-            checked = isEnabled
-        ) { checked ->
-            if (checked) {
-                checkAndRequestPermissions()
-            } else {
-                isEnabled = false
-                PreferenceManager.getDefaultSharedPreferences(context).edit {
-                    putBoolean(prefEnabledKey, false)
-                }
-                coroutineScope.launch(Dispatchers.IO) {
-                    accountHelper.removeAccount()
-                }
-            }
-        }
+            checked = isEnabled,
+            onCheckedChange = onEnableChange
+        )
 
         HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
 
@@ -405,17 +418,11 @@ private fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
         )
 
         if (isEnabled && hasReadContactsPermission && hasContactsEvents == false) {
-            // HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
             NoContactsEventsCard()
         }
 
-        if (!isTipDismissed && isOneMonthPassed && isEnabled && hasReadContactsPermission && hasContactsEvents == true) {
-            CustomEventsInfoCard(
-                onDismiss = {
-                    defaultPrefs.edit { putBoolean("dismissed_custom_events_tip", true) }
-                    isTipDismissed = true
-                }
-            )
+        if (!isTipDismissed && isOneMonthPassed && isEnabled && hasReadContactsPermission && hasContactsEvents == true && hasCustomContactsEvents != true) {
+            CustomEventsInfoCard(onDismiss = onDismissTip)
         }
 
         HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
@@ -443,10 +450,7 @@ private fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
             title = stringResource(R.string.pref_force_sync),
             summary = syncSummary,
             iconRes = R.drawable.ic_sync,
-            onClick = {
-                SyncStatusManager.getInstance().setSyncing(isSyncing = true)
-                accountHelper.differentialSync()
-            }
+            onClick = onForceSync
         )
 
         if (isFullVersion) {
@@ -454,7 +458,6 @@ private fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
             val showAutoRevoke = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R && !isAutoRevokeWhitelisted
 
             if (showBattery || showAutoRevoke) {
-                // HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                 BackgroundRestrictionSectionCard(
                     showBatteryOptimization = showBattery,
                     showAutoRevoke = showAutoRevoke,
@@ -487,7 +490,7 @@ private fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
 }
 
 @Composable
-private fun BackgroundRestrictionSectionCard(
+internal fun BackgroundRestrictionSectionCard(
     showBatteryOptimization: Boolean,
     showAutoRevoke: Boolean,
     onBatteryClick: () -> Unit,
@@ -550,7 +553,7 @@ private fun BackgroundRestrictionSectionCard(
 }
 
 @Composable
-private fun NoContactsEventsCard() {
+internal fun NoContactsEventsCard() {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -578,7 +581,7 @@ private fun NoContactsEventsCard() {
 }
 
 @Composable
-private fun CustomEventsInfoCard(onDismiss: () -> Unit) {
+internal fun CustomEventsInfoCard(onDismiss: () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()

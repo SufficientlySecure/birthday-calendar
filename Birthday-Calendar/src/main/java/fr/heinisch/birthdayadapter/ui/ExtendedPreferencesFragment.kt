@@ -24,7 +24,6 @@ package fr.heinisch.birthdayadapter.ui
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
-import android.net.Uri
 import android.provider.Settings
 import android.content.Context
 import android.content.ContextWrapper
@@ -147,7 +146,7 @@ private val baseColors = intArrayOf(
 
 @SuppressLint("BatteryLife")
 @Composable
-private fun ExtendedPreferencesScreen() {
+internal fun ExtendedPreferencesScreen() {
     val context = LocalContext.current
     val resources = LocalResources.current
     val prefs = remember(context) { PreferenceManager.getDefaultSharedPreferences(context) }
@@ -1325,7 +1324,7 @@ private fun PreferenceItemContent(
 }
 
 @Composable
-private fun LinkVerificationCard(
+internal fun LinkVerificationCard(
     onOpenSettings: () -> Unit,
     onDismiss: () -> Unit
 ) {
