@@ -365,7 +365,6 @@ internal fun ExtendedPreferencesScreen() {
         PreferenceCategoryHeader(title = stringResource(R.string.pref_general))
         ClickablePreferenceItem(
             title = stringResource(R.string.pref_color),
-            summary = String.format("#%06X", (0xFFFFFF and currentColor)),
             iconCustom = {
                 Box(
                     modifier = Modifier
@@ -1234,7 +1233,7 @@ private fun PreferenceItem(
 @Composable
 private fun ClickablePreferenceItem(
     title: String,
-    summary: String,
+    summary: String = "",
     iconRes: Int = 0,
     iconCustom: @Composable (() -> Unit)? = null,
     onClick: () -> Unit,
