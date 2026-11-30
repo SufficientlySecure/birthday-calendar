@@ -60,7 +60,11 @@ public class MySharedPreferenceChangeListener implements SharedPreferences.OnSha
                 mContext.getString(R.string.pref_additional_reminders_key),
                 mContext.getString(R.string.pref_additional_reminders_group_key),
                 // Reminders are not part of the event UID, so existing events must be rebuilt
-                mContext.getString(R.string.pref_reminder_event_types)
+                mContext.getString(R.string.pref_reminder_event_types),
+                // Changes how contact dates are interpreted, which the event UID does not capture
+                mContext.getString(R.string.pref_prefer_dd_slash_mm_key),
+                // Unlocking the full version enables jubilee icons, custom titles and reminders
+                VersionHelper.PREF_FULL_VERSION_PURCHASED
         ));
     }
 
