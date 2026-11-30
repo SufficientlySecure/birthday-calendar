@@ -297,6 +297,13 @@ public class BirthdayWorker extends Worker {
                     String eventCustomLabel = cursor.getString(eventCustomLabelColumn);
                     String rawContactId = cursor.getString(rawContactIdColumn);
 
+                    // Contacts without a name cannot get a title, and the event UID needs the name.
+                    // Skip them instead of letting a NullPointerException abort the whole sync.
+                    if (TextUtils.isEmpty(displayName)) {
+                        Log.w(Constants.TAG, "Skipping contact event without display name.");
+                        continue;
+                    }
+
                     ParsedEventDate eventDate = parseEventDateString(context, eventDateString, displayName);
 
                     if (eventDate != null) {

@@ -161,7 +161,7 @@ class BirthdayWorkerTest {
     private class FakeContactsProvider : ContentProvider() {
         data class FakeEvent(
             val id: String,
-            val displayName: String,
+            val displayName: String?,
             val lookupKey: String,
             val startDate: String,
             val type: Int,
@@ -698,6 +698,32 @@ class BirthdayWorkerTest {
         )
         assertNull(emptyTitle)
         cursor.close()
+    }
+
+    @Test
+    fun testSyncSkipsContactsWithoutDisplayName() {
+        AccountHelper(context).addAccountAndSync()
+
+        fakeContactsProvider.rawContacts.add(Triple("1", "a@b.com", "com.google"))
+        fakeContactsProvider.rawContacts.add(Triple("2", "a@b.com", "com.google"))
+        fakeContactsProvider.events.add(
+            FakeContactsProvider.FakeEvent("1", null, "lk_nameless", "1990-05-15", ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY, null, "1")
+        )
+        fakeContactsProvider.events.add(
+            FakeContactsProvider.FakeEvent("2", "Alice", "lk_alice", "1990-06-20", ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY, null, "2")
+        )
+
+        val result = createWorker(BirthdayWorker.ACTION_SYNC).doWork()
+
+        assertEquals(ListenableWorker.Result.success(), result)
+        // Only Alice's 9 yearly instances; the nameless contact is skipped without aborting the sync
+        assertEquals(9, fakeCalendarProvider.events.size)
+        assertTrue(fakeCalendarProvider.events.all {
+            it.second.getAsString(CalendarContract.Events.CUSTOM_APP_URI)?.endsWith("lk_alice") == true
+        })
+        val lastSync = context.getSharedPreferences("sync_status_prefs", Context.MODE_PRIVATE)
+            .getLong("last_sync_timestamp", 0L)
+        assertTrue(lastSync > 0L)
     }
 
     @Test
