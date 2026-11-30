@@ -58,7 +58,9 @@ public class MySharedPreferenceChangeListener implements SharedPreferences.OnSha
                 // mContext.getString(R.string.pref_group_filtering_key),
                 mContext.getString(R.string.pref_reminders_key),
                 mContext.getString(R.string.pref_additional_reminders_key),
-                mContext.getString(R.string.pref_additional_reminders_group_key)
+                mContext.getString(R.string.pref_additional_reminders_group_key),
+                // Reminders are not part of the event UID, so existing events must be rebuilt
+                mContext.getString(R.string.pref_reminder_event_types)
         ));
     }
 
