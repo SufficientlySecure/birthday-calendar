@@ -139,10 +139,14 @@ public class BirthdayWorker extends Worker {
                 case ACTION_FORCE_RESYNC:
                     Log.d(Constants.TAG, "Forcing a full resync...");
                     CalendarHelper.deleteCalendar(getApplicationContext());
-                    performSync(getApplicationContext());
+                    if (!performSync(getApplicationContext())) {
+                        return Result.retry();
+                    }
                     break;
                 case ACTION_SYNC:
-                    performSync(getApplicationContext());
+                    if (!performSync(getApplicationContext())) {
+                        return Result.retry();
+                    }
                     break;
             }
 
@@ -221,7 +225,13 @@ public class BirthdayWorker extends Worker {
         }
     }
 
-    private void performSync(Context context) throws OperationCanceledException {
+    /**
+     * Synchronizes contact events into the birthday calendar.
+     *
+     * @return {@code false} if writing to the calendar failed and the sync should be retried,
+     * {@code true} otherwise (including when there is nothing to do, e.g. missing permissions).
+     */
+    private boolean performSync(Context context) throws OperationCanceledException {
         // Use a static lock to prevent concurrent syncs from interfering with each other,
         // which would cause race conditions and duplicate events.
         synchronized (sSyncLock) {
@@ -230,7 +240,7 @@ public class BirthdayWorker extends Worker {
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED ||
                     ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_CALENDAR) != PackageManager.PERMISSION_GRANTED) {
                 Log.e(Constants.TAG, "Sync failed: Missing calendar permissions.");
-                return;
+                return true;
             }
 
             if (isStopped()) {
@@ -241,19 +251,20 @@ public class BirthdayWorker extends Worker {
 
             if (contentResolver == null) {
                 Log.e(Constants.TAG, "Unable to get content resolver!");
-                return;
+                return false;
             }
 
             long calendarId = CalendarHelper.getCalendar(context);
             if (calendarId == -1) {
                 Log.e(Constants.TAG, "Unable to create or find calendar");
-                return;
+                return false;
             }
 
             // Get all existing event UIDs
             ArrayList<String> existingEventUids = getExistingEventUids(context, contentResolver, calendarId);
             final int totalEventsBeforeSync = existingEventUids.size();
             int newEventsCount = 0;
+            boolean writeFailed = false;
 
             ArrayList<ContentProviderOperation> operationList = new ArrayList<>();
             Map<String, String> firstNameCache = new HashMap<>();
@@ -262,7 +273,7 @@ public class BirthdayWorker extends Worker {
             try (Cursor cursor = getContactsEvents(context, contentResolver)) {
                 if (cursor == null) {
                     Log.e(Constants.TAG, "Unable to get events from contacts! Cursor is null!");
-                    return;
+                    return true;
                 }
 
                 int[] reminderMinutes = PreferencesHelper.getAllReminderMinutes(context);
@@ -397,7 +408,7 @@ public class BirthdayWorker extends Worker {
                             }
 
                             if (operationList.size() > 200) {
-                                applyBatchOperations(contentResolver, operationList);
+                                writeFailed |= !applyBatchOperations(contentResolver, operationList);
                                 backRef = 0;
                                 operationList.clear();
                             }
@@ -407,7 +418,14 @@ public class BirthdayWorker extends Worker {
             }
 
             if (!operationList.isEmpty()) {
-                applyBatchOperations(contentResolver, operationList);
+                writeFailed |= !applyBatchOperations(contentResolver, operationList);
+            }
+
+            if (writeFailed) {
+                // Do not delete old events when new ones could not be written, otherwise
+                // events would disappear from the calendar. Keep the last successful timestamp.
+                Log.w(Constants.TAG, "Inserting events failed, skipping cleanup and retrying later.");
+                return false;
             }
 
             // Delete old events
@@ -421,7 +439,10 @@ public class BirthdayWorker extends Worker {
                             .withSelection(CalendarContract.Events.UID_2445 + " = ?", new String[]{uid})
                             .build());
                 }
-                applyBatchOperations(contentResolver, deleteOperationList);
+                if (!applyBatchOperations(contentResolver, deleteOperationList)) {
+                    Log.w(Constants.TAG, "Deleting old events failed, retrying later.");
+                    return false;
+                }
             }
 
             int checkedEventsCount = totalEventsBeforeSync - deletedEventsCount;
@@ -432,6 +453,7 @@ public class BirthdayWorker extends Worker {
             // Store the last sync timestamp in a separate file to avoid triggering listeners
             SharedPreferences syncPrefs = context.getSharedPreferences("sync_status_prefs", Context.MODE_PRIVATE);
             syncPrefs.edit().putLong("last_sync_timestamp", System.currentTimeMillis()).apply();
+            return true;
         }
     }
 
@@ -448,14 +470,19 @@ public class BirthdayWorker extends Worker {
         return lookupKey; // Fallback
     }
 
-    private void applyBatchOperations(ContentResolver contentResolver, ArrayList<ContentProviderOperation> operationList) {
+    /**
+     * @return {@code true} if the batch was applied, {@code false} if it failed.
+     */
+    private boolean applyBatchOperations(ContentResolver contentResolver, ArrayList<ContentProviderOperation> operationList) {
         try {
             ContentProviderResult[] results = contentResolver.applyBatch(CalendarContract.AUTHORITY, operationList);
             if (results.length == 0) {
                 Log.w(Constants.TAG, "Batch operation returned no results.");
             }
+            return true;
         } catch (Exception e) {
             Log.e(Constants.TAG, "Applying batch error!", e);
+            return false;
         }
     }
 

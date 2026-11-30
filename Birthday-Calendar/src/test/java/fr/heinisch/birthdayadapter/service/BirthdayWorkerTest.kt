@@ -53,6 +53,7 @@ class BirthdayWorkerTest {
         val calendars = mutableListOf<Pair<Long, ContentValues>>()
         val events = mutableListOf<Pair<Long, ContentValues>>()
         val reminders = mutableListOf<Pair<Long, ContentValues>>()
+        var failEventInserts = false
 
         override fun onCreate(): Boolean = true
 
@@ -101,6 +102,7 @@ class BirthdayWorkerTest {
                     ContentUris.withAppendedId(CalendarContract.Calendars.CONTENT_URI, id)
                 }
                 CalendarContract.Events.CONTENT_URI.path -> {
+                    if (failEventInserts) throw IllegalStateException("Simulated calendar provider failure")
                     val id = nextEventId++
                     events.add(id to cv)
                     ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id)
@@ -783,14 +785,7 @@ class BirthdayWorkerTest {
     @Test
     fun testStoppedWorkerDoesNotWriteEvents() {
         // Add the account directly so that no background sync is enqueued.
-        android.accounts.AccountManager.get(context).addAccountExplicitly(
-            android.accounts.Account(
-                fr.heinisch.birthdayadapter.util.Constants.getAccountName(context),
-                context.getString(R.string.account_type)
-            ),
-            null,
-            null
-        )
+        addAccountWithoutSync()
         fakeContactsProvider.rawContacts.add(Triple("1", "a@b.com", "com.google"))
         fakeContactsProvider.events.add(
             FakeContactsProvider.FakeEvent("1", "Alice", "lk_alice", "1990-06-20", ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY, null, "1")
@@ -805,6 +800,47 @@ class BirthdayWorkerTest {
         val lastSync = context.getSharedPreferences("sync_status_prefs", Context.MODE_PRIVATE)
             .getLong("last_sync_timestamp", 0L)
         assertEquals(0L, lastSync)
+    }
+
+    private fun addAccountWithoutSync() {
+        android.accounts.AccountManager.get(context).addAccountExplicitly(
+            android.accounts.Account(
+                fr.heinisch.birthdayadapter.util.Constants.getAccountName(context),
+                context.getString(R.string.account_type)
+            ),
+            null,
+            null
+        )
+    }
+
+    @Test
+    fun testFailedInsertKeepsOldEventsAndRequestsRetry() {
+        addAccountWithoutSync()
+        fakeContactsProvider.rawContacts.add(Triple("1", "a@b.com", "com.google"))
+        fakeContactsProvider.events.add(
+            FakeContactsProvider.FakeEvent("1", "Alice", "lk_alice", "1990-06-20", ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY, null, "1")
+        )
+        assertEquals(ListenableWorker.Result.success(), createWorker(BirthdayWorker.ACTION_SYNC).doWork())
+        assertEquals(9, fakeCalendarProvider.events.size)
+        val oldEventIds = fakeCalendarProvider.events.map { it.first }.toSet()
+        val syncPrefs = context.getSharedPreferences("sync_status_prefs", Context.MODE_PRIVATE)
+        val firstTimestamp = syncPrefs.getLong("last_sync_timestamp", 0L)
+        assertTrue(firstTimestamp > 0L)
+
+        // The date changes, so all events must be replaced, but the calendar refuses inserts.
+        fakeContactsProvider.events.clear()
+        fakeContactsProvider.events.add(
+            FakeContactsProvider.FakeEvent("1", "Alice", "lk_alice", "1990-06-21", ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY, null, "1")
+        )
+        fakeCalendarProvider.failEventInserts = true
+        syncPrefs.edit().putLong("last_sync_timestamp", 1L).commit()
+
+        val result = createWorker(BirthdayWorker.ACTION_SYNC).doWork()
+
+        assertEquals(ListenableWorker.Result.retry(), result)
+        // Old events must not be deleted when the new ones could not be written
+        assertEquals(oldEventIds, fakeCalendarProvider.events.map { it.first }.toSet())
+        assertEquals(1L, syncPrefs.getLong("last_sync_timestamp", 0L))
     }
 
     @Test
