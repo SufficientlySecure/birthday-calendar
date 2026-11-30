@@ -233,7 +233,7 @@ public class BirthdayWorker extends Worker {
                 return;
             }
 
-            if (Thread.currentThread().isInterrupted()) {
+            if (isStopped()) {
                 throw new OperationCanceledException();
             }
 
@@ -288,7 +288,7 @@ public class BirthdayWorker extends Worker {
                 boolean useLastNameFirst = PreferencesHelper.getUseLastNameFirst(context);
 
                 while (cursor.moveToNext()) {
-                    if (Thread.currentThread().isInterrupted()) {
+                    if (isStopped()) {
                         throw new OperationCanceledException();
                     }
 
@@ -327,7 +327,7 @@ public class BirthdayWorker extends Worker {
                         }
 
                         for (int iteratedYear = startYear; iteratedYear <= endYear; iteratedYear++) {
-                            if (Thread.currentThread().isInterrupted()) {
+                            if (isStopped()) {
                                 throw new OperationCanceledException();
                             }
 
@@ -597,6 +597,12 @@ public class BirthdayWorker extends Worker {
         return accountsMap;
     }
 
+    /**
+     * Queries all contact events that pass the account/group filters.
+     * <p>
+     * This method is static because the UI uses it too. It therefore cannot see the worker's
+     * {@link #isStopped()} state; the worker checks that itself while processing the result.
+     */
     public static Cursor queryContactsEvents(Context context, ContentResolver contentResolver) throws OperationCanceledException {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
             Log.e(Constants.TAG, "Missing READ_CONTACTS permission!");
@@ -910,7 +916,7 @@ public class BirthdayWorker extends Worker {
     private ContentProviderOperation insertEvent(Context context, long calendarId,
                                                  long dtstart, String title, String description, String lookupKey, String eventUid, boolean hasReminders)
             throws OperationCanceledException {
-        if (Thread.currentThread().isInterrupted()) {
+        if (isStopped()) {
             throw new OperationCanceledException();
         }
 
@@ -992,7 +998,7 @@ public class BirthdayWorker extends Worker {
 
     private ParsedEventDate parseEventDateString(Context context, String eventDateString, String displayName)
             throws OperationCanceledException {
-        if (Thread.currentThread().isInterrupted()) {
+        if (isStopped()) {
             throw new OperationCanceledException();
         }
         if (TextUtils.isEmpty(eventDateString)) {
