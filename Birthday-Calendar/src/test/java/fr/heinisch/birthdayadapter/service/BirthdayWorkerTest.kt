@@ -540,6 +540,60 @@ class BirthdayWorkerTest {
     }
 
     @Test
+    fun testParseEventDateStringRejectsTrailingTextButAcceptsTime() {
+        val worker = createWorker(BirthdayWorker.ACTION_SYNC)
+        val parseMethod = BirthdayWorker::class.java.getDeclaredMethod(
+            "parseEventDateString",
+            Context::class.java,
+            String::class.java,
+            String::class.java
+        ).apply { isAccessible = true }
+
+        fun parse(dateStr: String): BirthdayWorker.ParsedEventDate? {
+            return parseMethod.invoke(worker, context, dateStr, "Test") as? BirthdayWorker.ParsedEventDate
+        }
+
+        assertNull(parse("1990-05-12 junk"))
+        assertNull(parse("12.05.1990x"))
+
+        val withTime = parse("1990-05-12T10:00:00Z")!!
+        assertEquals(1990, withTime.birthYear)
+        assertEquals(java.time.MonthDay.of(5, 12), withTime.monthDay)
+
+        val withSpaceTime = parse("1990-05-12 10:00")!!
+        assertEquals(1990, withSpaceTime.birthYear)
+    }
+
+    @Test
+    fun testParseEventDateStringKeepsAgeForTwoDigitYears() {
+        PreferenceManager.getDefaultSharedPreferences(context).edit()
+            .putBoolean(context.getString(R.string.pref_prefer_dd_slash_mm_key), false)
+            .commit()
+        val worker = createWorker(BirthdayWorker.ACTION_SYNC)
+        val parseMethod = BirthdayWorker::class.java.getDeclaredMethod(
+            "parseEventDateString",
+            Context::class.java,
+            String::class.java,
+            String::class.java
+        ).apply { isAccessible = true }
+
+        val parsed = parseMethod.invoke(worker, context, "05/12/90", "Test") as BirthdayWorker.ParsedEventDate
+        assertTrue(parsed.hasYear())
+        assertEquals(1990, parsed.birthYear)
+        assertEquals(java.time.MonthDay.of(5, 12), parsed.monthDay)
+    }
+
+    @Test
+    fun testPivotTwoDigitYear() {
+        assertEquals(1990, BirthdayWorker.pivotTwoDigitYear(90, 2026))
+        assertEquals(2026, BirthdayWorker.pivotTwoDigitYear(26, 2026))
+        assertEquals(1927, BirthdayWorker.pivotTwoDigitYear(27, 2026))
+        assertEquals(2000, BirthdayWorker.pivotTwoDigitYear(0, 2026))
+        // Four-digit years are left untouched
+        assertEquals(1990, BirthdayWorker.pivotTwoDigitYear(1990, 2026))
+    }
+
+    @Test
     fun testLeapYearBirthdayShiftToMarchFirstInNonLeapYears() {
         val worker = createWorker(BirthdayWorker.ACTION_SYNC)
         val parseMethod = BirthdayWorker::class.java.getDeclaredMethod(
