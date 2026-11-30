@@ -181,4 +181,11 @@
     <string name="error_no_network">Hors ligne. Vérifiez votre connexion Internet.</string>
     <string name="error_billing_unavailable">Google Play est indisponible, veuillez réessayer plus tard.</string>
     <string name="error_acknowledge_failed">Veuillez redémarrer l\'application pour activer votre achat.</string>
+    <string name="dismiss">Masquer</string>
+    <string name="pref_ignore_battery_optimizations_title">Autoriser l\'utilisation en arrière-plan</string>
+    <string name="card_background_restriction_title">Android restreint actuellement l\'application</string>
+    <string name="card_auto_revoke_action">Paramètres de l\'application</string>
+    <string name="card_link_verification_title">Ouvrir les contacts depuis l\'agenda</string>
+    <string name="card_no_contacts_data_title">Aucun anniversaire détecté</string>
+    <string name="card_custom_events_title">Plus que des anniversaires</string>
 </resources>
