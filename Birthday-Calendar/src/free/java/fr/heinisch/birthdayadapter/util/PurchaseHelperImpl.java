@@ -29,6 +29,7 @@ import android.os.Looper;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.VisibleForTesting;
 
 import com.android.billingclient.api.AcknowledgePurchaseParams;
 import com.android.billingclient.api.BillingClient;
@@ -60,6 +61,11 @@ public class PurchaseHelperImpl implements IPurchaseHelper {
     private final AtomicBoolean isSilentConnection = new AtomicBoolean(true);
     private final List<Runnable> pendingTasks = new ArrayList<>();
     private WeakReference<Activity> currentActivityRef = new WeakReference<>(null);
+
+    @VisibleForTesting
+    static final int MAX_ACKNOWLEDGE_ATTEMPTS = 4;
+    private static final long ACKNOWLEDGE_RETRY_BASE_DELAY_MS = 5_000;
+    private final Handler retryHandler = new Handler(Looper.getMainLooper());
 
     private void ensureBillingClient(Context context, boolean silent, Runnable onConnected) {
         if (context instanceof Activity) {
@@ -272,21 +278,7 @@ public class PurchaseHelperImpl implements IPurchaseHelper {
             unlockFullVersion(context);
             if (!purchase.isAcknowledged()) {
                 Log.d(Constants.TAG, "handlePurchase: Purchase is new. Acknowledging...");
-                AcknowledgePurchaseParams acknowledgePurchaseParams = AcknowledgePurchaseParams.newBuilder()
-                        .setPurchaseToken(purchase.getPurchaseToken())
-                        .build();
-                billingClient.acknowledgePurchase(acknowledgePurchaseParams, billingResult -> {
-                    Log.d(Constants.TAG, "handlePurchase: Acknowledge response: " + billingResult.getResponseCode());
-                    int responseCode = billingResult.getResponseCode();
-                    if (responseCode == BillingClient.BillingResponseCode.OK ||
-                            responseCode == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED ||
-                            responseCode == BillingClient.BillingResponseCode.DEVELOPER_ERROR) {
-                        Log.i(Constants.TAG, "handlePurchase: Purchase acknowledged or already acknowledged.");
-                    } else {
-                        Log.e(Constants.TAG, "handlePurchase: Error acknowledging purchase: " + responseCode + " - " + billingResult.getDebugMessage());
-                    }
-                    onFinishedListener.run();
-                });
+                acknowledgeWithRetry(billingClient, purchase.getPurchaseToken(), 1, onFinishedListener);
             } else {
                 Log.i(Constants.TAG, "handlePurchase: Purchase already acknowledged.");
                 onFinishedListener.run();
@@ -295,6 +287,45 @@ public class PurchaseHelperImpl implements IPurchaseHelper {
             Log.w(Constants.TAG, "handlePurchase: Purchase is not in PURCHASED state (state: " + purchase.getPurchaseState() + ").");
             onFinishedListener.run();
         }
+    }
+
+    /**
+     * Acknowledges a purchase. Google Play refunds purchases that are not acknowledged within
+     * three days, while the app is already unlocked, so failures are retried with backoff. If all
+     * attempts fail, {@link #verifyAndRestorePurchases(Context)} retries on the next app start.
+     */
+    @VisibleForTesting
+    void acknowledgeWithRetry(BillingClient client, String purchaseToken, int attempt, Runnable onFinished) {
+        AcknowledgePurchaseParams params = AcknowledgePurchaseParams.newBuilder()
+                .setPurchaseToken(purchaseToken)
+                .build();
+        client.acknowledgePurchase(params, billingResult -> {
+            int responseCode = billingResult.getResponseCode();
+            Log.d(Constants.TAG, "acknowledgeWithRetry: attempt " + attempt + ", response " + responseCode);
+            if (isAcknowledgeSuccessful(responseCode)) {
+                Log.i(Constants.TAG, "acknowledgeWithRetry: Purchase acknowledged.");
+                onFinished.run();
+            } else if (attempt < MAX_ACKNOWLEDGE_ATTEMPTS) {
+                long delay = ACKNOWLEDGE_RETRY_BASE_DELAY_MS << (attempt - 1);
+                Log.w(Constants.TAG, "acknowledgeWithRetry: failed (" + responseCode + "), retrying in " + delay + " ms");
+                retryHandler.postDelayed(
+                        () -> acknowledgeWithRetry(client, purchaseToken, attempt + 1, onFinished), delay);
+            } else {
+                Log.e(Constants.TAG, "acknowledgeWithRetry: giving up for now (" + responseCode + " - "
+                        + billingResult.getDebugMessage() + "), will retry on next app start");
+                onFinished.run();
+            }
+        });
+    }
+
+    /**
+     * Only OK and ITEM_ALREADY_OWNED mean the purchase is acknowledged. DEVELOPER_ERROR was
+     * treated as success before, which hid real failures.
+     */
+    @VisibleForTesting
+    static boolean isAcknowledgeSuccessful(int responseCode) {
+        return responseCode == BillingClient.BillingResponseCode.OK
+                || responseCode == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED;
     }
 
     private void showError(Context context, BillingResult billingResult) {

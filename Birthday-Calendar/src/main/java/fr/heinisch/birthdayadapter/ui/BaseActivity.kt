@@ -136,10 +136,10 @@ class BaseActivity : AppCompatActivity() {
         setDefaultReminder()
 
         val mPurchaseHelper = PurchaseHelperFactory.create()
-        if (!isFullVersionUnlocked(this)) {
-            Executors.newSingleThreadExecutor().execute {
-                mPurchaseHelper.verifyAndRestorePurchases(this)
-            }
+        // Always verify, not only while locked: an unlocked purchase may still be unacknowledged,
+        // and Google Play refunds unacknowledged purchases after three days.
+        Executors.newSingleThreadExecutor().execute {
+            mPurchaseHelper.verifyAndRestorePurchases(this)
         }
 
         mySharedPreferenceChangeListener = MySharedPreferenceChangeListener(applicationContext)
