@@ -45,6 +45,10 @@ public class ProviderHelper {
      * failure cannot leave the table empty.
      */
     public static void setAccountBlacklist(Context context, HashMap<Account, HashSet<String>> blacklist) {
+        if (blacklist == null) {
+            // Callers may pass null for "nothing blacklisted"; that clears the table
+            blacklist = new HashMap<>();
+        }
         ArrayList<ContentValues> valuesList = new ArrayList<>();
 
         for (Map.Entry<Account, HashSet<String>> entry : blacklist.entrySet()) {

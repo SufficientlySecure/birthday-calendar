@@ -202,9 +202,8 @@ public class BirthdayAdapterProvider extends ContentProvider {
      */
     @Override
     public int update(@NonNull Uri uri, @Nullable ContentValues values, @Nullable String selection, @Nullable String[] selectionArgs) {
-        Log.e(Constants.TAG, "Not supported");
-
-        return -1;
+        // Returning -1 looked like a row count to callers; fail loudly instead
+        throw new UnsupportedOperationException("Update is not supported: " + uri);
     }
 
     /**

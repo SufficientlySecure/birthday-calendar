@@ -98,6 +98,21 @@ class ProviderHelperTest {
     }
 
     @Test
+    fun testSetAccountBlacklistWithNullClearsTable() {
+        val google = Account("alice@gmail.com", "com.google")
+        ProviderHelper.setAccountBlacklist(context, hashMapOf(google to hashSetOf<String?>("Work")))
+
+        ProviderHelper.setAccountBlacklist(context, null)
+
+        assertTrue(ProviderHelper.getAccountBlacklist(context).isEmpty())
+    }
+
+    @Test(expected = UnsupportedOperationException::class)
+    fun testUpdateIsNotSupported() {
+        provider.update(BirthdayAdapterContract.AccountBlacklist.CONTENT_URI, ContentValues(), null, null)
+    }
+
+    @Test
     fun testContactMappingDeduplicatesLookupKeyAndSupportsQueryDelete() {
         val values = ContentValues().apply {
             put(BirthdayAdapterContract.ContactMappingColumns.LOOKUP_KEY, "abc-123")
