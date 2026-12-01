@@ -28,6 +28,8 @@ import android.os.Build
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import fr.heinisch.birthdayadapter.util.AccountHelper
+import fr.heinisch.birthdayadapter.util.Constants
+import fr.heinisch.birthdayadapter.util.Log
 
 /**
  * This activity is transparent, i.e., it has no layout
@@ -58,15 +60,28 @@ class AddAccountActivity : AppCompatActivity() {
             intent.getParcelableExtra(AccountManager.KEY_ACCOUNT_AUTHENTICATOR_RESPONSE)
         }
 
-        accountAuthenticatorResponse?.onRequestContinued()
-
-        val accHelper = AccountHelper(this)
-        val result = accHelper.addAccountAndSync()
-        if (result != null) {
-            setAccountAuthenticatorResult(result)
+        // This activity is exported because the system settings launch it. Ignore launches that
+        // do not come from AccountManager, so other apps cannot trigger account creation or a
+        // calendar reset.
+        val response = accountAuthenticatorResponse
+        if (response == null) {
+            Log.w(Constants.TAG, "AddAccountActivity started without an authenticator response, ignoring.")
+            finish()
+            return
         }
+        response.onRequestContinued()
 
-        finish()
+        // Creating the account clears the calendar and enqueues a sync: keep it off the main thread
+        val accHelper = AccountHelper(applicationContext)
+        Thread {
+            val result = accHelper.addAccountAndSync()
+            runOnUiThread {
+                if (result != null) {
+                    setAccountAuthenticatorResult(result)
+                }
+                finish()
+            }
+        }.start()
     }
 
     /**
