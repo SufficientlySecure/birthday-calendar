@@ -1043,7 +1043,8 @@ public class BirthdayWorker extends Worker {
                 }
             }
         } catch (Exception e) {
-            Log.e(Constants.TAG, "Error querying for given name using lookup key: " + lookupKey, e);
+            // No lookup key in release logs: it identifies a contact
+            Log.e(Constants.TAG, "Error querying for given name", e);
         }
         return null;
     }
@@ -1076,7 +1077,7 @@ public class BirthdayWorker extends Worker {
                 }
             }
         } catch (Exception e) {
-            Log.e(Constants.TAG, "Error querying for family name using lookup key: " + lookupKey, e);
+            Log.e(Constants.TAG, "Error querying for family name", e);
         }
         return null;
     }
@@ -1220,7 +1221,9 @@ public class BirthdayWorker extends Worker {
             int day = cal.get(Calendar.DAY_OF_MONTH);
             return new ParsedEventDate(MonthDay.of(month, day), year);
         } catch (NumberFormatException e) {
-            Log.e(Constants.TAG, "Could not parse date string: '" + eventDateString + "' for contact: '" + displayName + "'");
+            // Release logs must not contain the contact's name or birthday; details only in debug builds
+            Log.w(Constants.TAG, "Could not parse a contact date.");
+            Log.d(Constants.TAG, "Could not parse date string: '" + eventDateString + "' for contact: '" + displayName + "'");
             return null;
         }
     }

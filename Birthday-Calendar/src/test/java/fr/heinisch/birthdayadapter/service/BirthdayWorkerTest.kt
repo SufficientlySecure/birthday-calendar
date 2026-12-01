@@ -982,6 +982,25 @@ class BirthdayWorkerTest {
     }
 
     @Test
+    fun testWarningsDoNotContainContactDetails() {
+        addAccountWithoutSync()
+        fakeContactsProvider.rawContacts.add(Triple("1", "a@b.com", "com.google"))
+        fakeContactsProvider.events.add(
+            FakeContactsProvider.FakeEvent("1", "Secret Person", "lk_secret", "not-a-date", ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY, null, "1")
+        )
+        org.robolectric.shadows.ShadowLog.clear()
+
+        createWorker(BirthdayWorker.ACTION_SYNC).doWork()
+
+        val releaseLogs = org.robolectric.shadows.ShadowLog.getLogs()
+            .filter { it.type >= android.util.Log.WARN }
+            .joinToString("\n") { it.msg ?: "" }
+        assertTrue(releaseLogs.contains("Could not parse a contact date"))
+        assertFalse(releaseLogs.contains("Secret Person"))
+        assertFalse(releaseLogs.contains("not-a-date"))
+    }
+
+    @Test
     fun testHasContactsEventsToSyncReturnsFalseWhenPermissionDenied() {
         shadowOf(context as Application).denyPermissions(Manifest.permission.READ_CONTACTS)
         assertFalse(BirthdayWorker.hasContactsEventsToSync(context))
