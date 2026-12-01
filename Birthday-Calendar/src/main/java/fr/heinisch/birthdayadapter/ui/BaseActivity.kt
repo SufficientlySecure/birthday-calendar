@@ -137,11 +137,11 @@ class BaseActivity : AppCompatActivity() {
         setDefaultReminder()
 
         val mPurchaseHelper = PurchaseHelperFactory.create()
-        // Always verify, not only while locked: an unlocked purchase may still be unacknowledged,
-        // and Google Play refunds unacknowledged purchases after three days.
-        AppExecutors.background.execute {
-            // Application context: the task must not keep the activity alive
-            mPurchaseHelper.verifyAndRestorePurchases(applicationContext)
+        if (!isFullVersionUnlocked(this)) {
+            AppExecutors.background.execute {
+                // Application context: the task must not keep the activity alive
+                mPurchaseHelper.verifyAndRestorePurchases(applicationContext)
+            }
         }
 
         mySharedPreferenceChangeListener = MySharedPreferenceChangeListener(applicationContext)
