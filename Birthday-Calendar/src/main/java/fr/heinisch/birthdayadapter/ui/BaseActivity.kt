@@ -72,12 +72,12 @@ import androidx.viewpager2.widget.ViewPager2
 import fr.heinisch.birthdayadapter.R
 import fr.heinisch.birthdayadapter.util.AccountHelper
 import fr.heinisch.birthdayadapter.util.AccountRemovalMarker
+import fr.heinisch.birthdayadapter.util.AppExecutors
 import fr.heinisch.birthdayadapter.util.MySharedPreferenceChangeListener
 import fr.heinisch.birthdayadapter.util.PurchaseHelperFactory
 import fr.heinisch.birthdayadapter.util.SyncStatusManager
 import fr.heinisch.birthdayadapter.util.VersionHelper
 import fr.heinisch.birthdayadapter.util.VersionHelper.isFullVersionUnlocked
-import java.util.concurrent.Executors
 
 class BaseActivity : AppCompatActivity() {
 
@@ -127,7 +127,7 @@ class BaseActivity : AppCompatActivity() {
                 } else {
                     // Preferences say "enabled" but the account is missing, e.g. after a backup
                     // was restored on a new device: re-create the account
-                    Executors.newSingleThreadExecutor().execute { accountHelper.addAccountAndSync() }
+                    AppExecutors.background.execute { accountHelper.addAccountAndSync() }
                 }
             }
         }
@@ -138,8 +138,9 @@ class BaseActivity : AppCompatActivity() {
         val mPurchaseHelper = PurchaseHelperFactory.create()
         // Always verify, not only while locked: an unlocked purchase may still be unacknowledged,
         // and Google Play refunds unacknowledged purchases after three days.
-        Executors.newSingleThreadExecutor().execute {
-            mPurchaseHelper.verifyAndRestorePurchases(this)
+        AppExecutors.background.execute {
+            // Application context: the task must not keep the activity alive
+            mPurchaseHelper.verifyAndRestorePurchases(applicationContext)
         }
 
         mySharedPreferenceChangeListener = MySharedPreferenceChangeListener(applicationContext)
@@ -197,7 +198,7 @@ class BaseActivity : AppCompatActivity() {
             }
 
             val accountHelper = AccountHelper(this)
-            Executors.newSingleThreadExecutor().execute { accountHelper.addAccountAndSync() }
+            AppExecutors.background.execute { accountHelper.addAccountAndSync() }
         }
     }
 

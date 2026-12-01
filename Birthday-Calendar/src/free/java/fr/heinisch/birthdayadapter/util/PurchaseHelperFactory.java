@@ -21,7 +21,20 @@
 package fr.heinisch.birthdayadapter.util;
 
 public class PurchaseHelperFactory {
+    private static volatile IPurchaseHelper sInstance;
+
+    /**
+     * Returns the shared helper. Every helper owns a BillingClient connection, so creating one per
+     * screen leaked connections that were never closed.
+     */
     public static IPurchaseHelper create() {
-        return new PurchaseHelperImpl();
+        if (sInstance == null) {
+            synchronized (PurchaseHelperFactory.class) {
+                if (sInstance == null) {
+                    sInstance = new PurchaseHelperImpl();
+                }
+            }
+        }
+        return sInstance;
     }
 }

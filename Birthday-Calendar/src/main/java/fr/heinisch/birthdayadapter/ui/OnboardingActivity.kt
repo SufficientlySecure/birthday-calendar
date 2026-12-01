@@ -146,7 +146,7 @@ class OnboardingActivity : ComponentActivity() {
         }
         adapterActivated = true
         val accountHelper = AccountHelper(this)
-        java.util.concurrent.Executors.newSingleThreadExecutor().execute {
+        fr.heinisch.birthdayadapter.util.AppExecutors.background.execute {
             accountHelper.addAccountAndSync()
         }
 
