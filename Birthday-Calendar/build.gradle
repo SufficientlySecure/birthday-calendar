@@ -16,10 +16,21 @@ android {
         versionCode = 31308
         versionName = "3.13.8"
 
-        def gitCommitHashProvider = providers.exec {
-            commandLine 'git', 'rev-parse', '--short', 'HEAD'
-        }.standardOutput.asText.map { it.trim() }
-        buildConfigField "String", "GIT_COMMIT_HASH", gitCommitHashProvider.map{ commit -> "\"${commit}\"" }.get()
+        // Fall back to "unknown" outside a git checkout (e.g. F-Droid source tarballs) or
+        // when git is not installed, instead of failing the build.
+        def gitCommitHash = "unknown"
+        try {
+            def output = providers.exec {
+                commandLine 'git', 'rev-parse', '--short', 'HEAD'
+                ignoreExitValue = true
+            }.standardOutput.asText.get().trim()
+            if (!output.isEmpty()) {
+                gitCommitHash = output
+            }
+        } catch (Exception ignored) {
+            // git is not available
+        }
+        buildConfigField "String", "GIT_COMMIT_HASH", "\"${gitCommitHash}\""
     }
 
     compileOptions {
