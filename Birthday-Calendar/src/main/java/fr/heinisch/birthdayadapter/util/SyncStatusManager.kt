@@ -20,6 +20,7 @@
 
 package fr.heinisch.birthdayadapter.util
 
+import android.os.Looper
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import java.util.concurrent.atomic.AtomicInteger
@@ -37,12 +38,20 @@ class SyncStatusManager private constructor() {
 
     fun syncStarted() {
         runningSyncs.incrementAndGet()
-        mIsSyncing.postValue(true)
+        updateSyncStatus(isSyncing = true)
     }
 
     fun syncFinished() {
         val remaining = runningSyncs.updateAndGet { count -> if (count > 0) count - 1 else 0 }
-        mIsSyncing.postValue(remaining > 0)
+        updateSyncStatus(isSyncing = remaining > 0)
+    }
+
+    private fun updateSyncStatus(isSyncing: Boolean) {
+        if (runCatching { Looper.myLooper() == Looper.getMainLooper() }.getOrDefault(false)) {
+            mIsSyncing.value = isSyncing
+        } else {
+            mIsSyncing.postValue(isSyncing)
+        }
     }
 
     companion object {
