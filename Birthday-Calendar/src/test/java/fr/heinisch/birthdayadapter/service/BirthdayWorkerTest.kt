@@ -184,6 +184,7 @@ class BirthdayWorkerTest {
         val rawContacts = mutableListOf<Triple<String, String, String>>() // id, name, type
         val events = mutableListOf<FakeEvent>()
         val structuredNames = mutableMapOf<String, Pair<String?, String?>>() // lookupKey -> (given, family)
+        var perContactLookupQueries = 0
 
         override fun onCreate(): Boolean = true
 
@@ -216,7 +217,17 @@ class BirthdayWorkerTest {
                 }
                 path == ContactsContract.Data.CONTENT_URI.path -> {
                     val mimeType = selectionArgs?.firstOrNull()
-                    if (mimeType == ContactsContract.CommonDataKinds.GroupMembership.CONTENT_ITEM_TYPE) {
+                    if (mimeType == ContactsContract.CommonDataKinds.StructuredName.CONTENT_ITEM_TYPE) {
+                        MatrixCursor(arrayOf(
+                            ContactsContract.Data.LOOKUP_KEY,
+                            ContactsContract.CommonDataKinds.StructuredName.GIVEN_NAME,
+                            ContactsContract.CommonDataKinds.StructuredName.FAMILY_NAME
+                        )).apply {
+                            for ((lookupKey, names) in structuredNames) {
+                                addRow(arrayOf<Any?>(lookupKey, names.first, names.second))
+                            }
+                        }
+                    } else if (mimeType == ContactsContract.CommonDataKinds.GroupMembership.CONTENT_ITEM_TYPE) {
                         MatrixCursor(arrayOf(
                             ContactsContract.Data.RAW_CONTACT_ID,
                             ContactsContract.CommonDataKinds.GroupMembership.GROUP_ROW_ID
@@ -242,6 +253,7 @@ class BirthdayWorkerTest {
                     }
                 }
                 path.contains("/contacts/lookup/") -> {
+                    perContactLookupQueries++
                     val segments = uri.pathSegments
                     val lookupIdx = segments.indexOf("lookup")
                     val lookupKey = if (lookupIdx >= 0 && lookupIdx + 1 < segments.size) segments[lookupIdx + 1] else ""
@@ -895,6 +907,78 @@ class BirthdayWorkerTest {
         assertEquals(ListenableWorker.Result.success(), result)
         assertEquals(1, fakeCalendarProvider.calendars.size)
         assertEquals(2L, fakeCalendarProvider.calendars[0].first)
+    }
+
+    @Test
+    fun testStructuredNamesAreLoadedWithOneQuery() {
+        addAccountWithoutSync()
+        PreferenceManager.getDefaultSharedPreferences(context).edit()
+            .putBoolean(context.getString(R.string.pref_name_format_key), true)
+            .commit()
+        for (i in 1..5) {
+            fakeContactsProvider.rawContacts.add(Triple("$i", "a@b.com", "com.google"))
+            fakeContactsProvider.events.add(
+                FakeContactsProvider.FakeEvent("$i", "First$i Last$i", "lk_$i", "1990-06-20", ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY, null, "$i")
+            )
+            fakeContactsProvider.structuredNames["lk_$i"] = "First$i" to "Last$i"
+        }
+
+        assertEquals(ListenableWorker.Result.success(), createWorker(BirthdayWorker.ACTION_SYNC).doWork())
+
+        assertEquals(0, fakeContactsProvider.perContactLookupQueries)
+        assertTrue(fakeCalendarProvider.events.any {
+            it.second.getAsString(CalendarContract.Events.TITLE)?.contains("Last3, First3") == true
+        })
+    }
+
+    @Test
+    fun testContactMappingsAreCreatedOncePerContactAndPruned() {
+        addAccountWithoutSync()
+        fakeContactsProvider.rawContacts.add(Triple("1", "a@b.com", "com.google"))
+        fakeContactsProvider.rawContacts.add(Triple("2", "a@b.com", "com.google"))
+        fakeContactsProvider.events.add(
+            FakeContactsProvider.FakeEvent("1", "Alice", "lk_alice", "1990-06-20", ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY, null, "1")
+        )
+        fakeContactsProvider.events.add(
+            FakeContactsProvider.FakeEvent("2", "Bob", "lk_bob", "1985-03-02", ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY, null, "2")
+        )
+
+        fun mappedLookupKeys(): List<String> {
+            val keys = mutableListOf<String>()
+            context.contentResolver.query(
+                BirthdayAdapterContract.ContactMapping.CONTENT_URI,
+                arrayOf(BirthdayAdapterContract.ContactMappingColumns.LOOKUP_KEY),
+                null, null, null
+            )?.use { cursor ->
+                while (cursor.moveToNext()) keys.add(cursor.getString(0))
+            }
+            return keys
+        }
+
+        assertEquals(ListenableWorker.Result.success(), createWorker(BirthdayWorker.ACTION_SYNC).doWork())
+        assertEquals(listOf("lk_alice", "lk_bob"), mappedLookupKeys().sorted())
+
+        fakeContactsProvider.events.removeAll { it.lookupKey == "lk_bob" }
+        assertEquals(ListenableWorker.Result.success(), createWorker(BirthdayWorker.ACTION_SYNC).doWork())
+        assertEquals(listOf("lk_alice"), mappedLookupKeys())
+    }
+
+    @Test
+    fun testSummarizeContactsEventsDetectsNonBirthdayEvents() {
+        fakeContactsProvider.rawContacts.add(Triple("1", "a@b.com", "com.google"))
+        fakeContactsProvider.events.add(
+            FakeContactsProvider.FakeEvent("1", "Alice", "lk_alice", "1990-06-20", ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY, null, "1")
+        )
+        var summary = BirthdayWorker.summarizeContactsEvents(context)
+        assertTrue(summary.hasEvents)
+        assertFalse(summary.hasNonBirthdayEvents)
+
+        fakeContactsProvider.events.add(
+            FakeContactsProvider.FakeEvent("2", "Alice", "lk_alice", "2015-07-10", ContactsContract.CommonDataKinds.Event.TYPE_ANNIVERSARY, null, "1")
+        )
+        summary = BirthdayWorker.summarizeContactsEvents(context)
+        assertTrue(summary.hasEvents)
+        assertTrue(summary.hasNonBirthdayEvents)
     }
 
     @Test

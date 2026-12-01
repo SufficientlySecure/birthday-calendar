@@ -320,8 +320,10 @@ internal fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
     LaunchedEffect(isEnabled, lastSyncTimestamp, hasReadContactsPermission) {
         if (isEnabled && hasReadContactsPermission) {
             coroutineScope.launch(Dispatchers.IO) {
-                val hasEvents = fr.heinisch.birthdayadapter.service.BirthdayWorker.hasContactsEventsToSync(context)
-                val hasCustom = fr.heinisch.birthdayadapter.service.BirthdayWorker.hasCustomContactsEventsToSync(context)
+                // One pass over the contacts instead of two full scans
+                val summary = fr.heinisch.birthdayadapter.service.BirthdayWorker.summarizeContactsEvents(context)
+                val hasEvents = summary.hasEvents
+                val hasCustom = summary.hasNonBirthdayEvents
                 launch(Dispatchers.Main) {
                     hasContactsEvents = hasEvents
                     hasCustomContactsEvents = hasCustom

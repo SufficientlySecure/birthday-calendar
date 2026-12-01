@@ -103,6 +103,10 @@ public class BirthdayWorker extends Worker {
 
     private HashSet<Integer> jubileeYears;
 
+    /** Structured names by lookup key ({given, family}), loaded once per sync. */
+    private Map<String, String[]> structuredNames;
+    private boolean structuredNamesAvailable;
+
     public BirthdayWorker(@NonNull Context context, @NonNull WorkerParameters workerParams) {
         super(context, workerParams);
     }
@@ -269,7 +273,8 @@ public class BirthdayWorker extends Worker {
             }
 
             // Get all existing event UIDs
-            ArrayList<String> existingEventUids = getExistingEventUids(context, contentResolver, calendarId);
+            // A HashSet keeps the per-event lookup O(1); with an ArrayList the diff was O(n^2)
+            Set<String> existingEventUids = getExistingEventUids(context, contentResolver, calendarId);
             final int totalEventsBeforeSync = existingEventUids.size();
             int newEventsCount = 0;
             boolean writeFailed = false;
@@ -277,8 +282,16 @@ public class BirthdayWorker extends Worker {
             ArrayList<ContentProviderOperation> operationList = new ArrayList<>();
             Map<String, String> firstNameCache = new HashMap<>();
             Map<String, String> lastNameCache = new HashMap<>();
+            Map<String, String> shortIdCache = new HashMap<>();
+            Set<String> activeLookupKeys = new HashSet<>();
 
-            try (Cursor cursor = getContactsEvents(context, contentResolver)) {
+            // Query group memberships once; they are needed for filtering and for extra reminders
+            Map<String, List<String>> contactGroupMembership =
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+                            ? getRawContactGroupTitles(contentResolver)
+                            : new HashMap<>();
+
+            try (Cursor cursor = queryContactsEvents(context, contentResolver, contactGroupMembership)) {
                 if (cursor == null) {
                     Log.e(Constants.TAG, "Unable to get events from contacts! Cursor is null!");
                     return true;
@@ -287,7 +300,6 @@ public class BirthdayWorker extends Worker {
                 int[] reminderMinutes = PreferencesHelper.getAllReminderMinutes(context);
                 int[] additionalReminderMinutes = PreferencesHelper.getAdditionalReminderMinutes(context);
                 String additionalGroupName = PreferencesHelper.getAdditionalRemindersGroupName(context);
-                Map<String, List<String>> contactGroupMembership = getRawContactGroupTitles(contentResolver);
 
                 Set<String> reminderEventTypes = PreferencesHelper.getReminderEventTypes(context);
                 Log.d(Constants.TAG, "Default reminder minutes: " + Arrays.toString(reminderMinutes));
@@ -323,6 +335,10 @@ public class BirthdayWorker extends Worker {
                     if (TextUtils.isEmpty(displayName)) {
                         Log.w(Constants.TAG, "Skipping contact event without display name.");
                         continue;
+                    }
+
+                    if (eventLookupKey != null) {
+                        activeLookupKeys.add(eventLookupKey);
                     }
 
                     ParsedEventDate eventDate = parseEventDateString(context, eventDateString, displayName);
@@ -392,7 +408,12 @@ public class BirthdayWorker extends Worker {
 
                                 boolean hasAnyReminders = !allMinutes.isEmpty();
 
-                                String shortId = getShortContactId(context, eventLookupKey);
+                                // One mapping per contact, not one provider insert per yearly instance
+                                String shortId = shortIdCache.get(eventLookupKey);
+                                if (shortId == null) {
+                                    shortId = getShortContactId(context, eventLookupKey);
+                                    shortIdCache.put(eventLookupKey, shortId);
+                                }
                                 // Ensure the key is URL-encoded if we fall back to the lookupKey
                                 String description = "androidapp.birthdayadapter.org/contact/?key=" + Uri.encode(shortId);
 
@@ -467,6 +488,9 @@ public class BirthdayWorker extends Worker {
                     + newEventsCount + " new events added, " + deletedEventsCount + " old events removed.");
 
 
+            // Mappings for contacts that no longer have events are not referenced by any event anymore
+            pruneContactMappings(context, activeLookupKeys);
+
             // Store the last sync timestamp in a separate file to avoid triggering listeners
             SharedPreferences syncPrefs = context.getSharedPreferences("sync_status_prefs", Context.MODE_PRIVATE);
             syncPrefs.edit().putLong("last_sync_timestamp", System.currentTimeMillis()).apply();
@@ -488,6 +512,41 @@ public class BirthdayWorker extends Worker {
     }
 
     /**
+     * Deletes short-ID mappings whose lookup key is not used by any synced event.
+     * IDs are AUTOINCREMENT, so a deleted ID is never handed out to another contact.
+     */
+    private void pruneContactMappings(Context context, Set<String> activeLookupKeys) {
+        ContentResolver contentResolver = context.getContentResolver();
+        List<Long> staleIds = new ArrayList<>();
+        try (Cursor cursor = contentResolver.query(BirthdayAdapterContract.ContactMapping.CONTENT_URI,
+                new String[]{BaseColumns._ID, BirthdayAdapterContract.ContactMappingColumns.LOOKUP_KEY},
+                null, null, null)) {
+            if (cursor == null) {
+                return;
+            }
+            while (cursor.moveToNext()) {
+                if (!activeLookupKeys.contains(cursor.getString(1))) {
+                    staleIds.add(cursor.getLong(0));
+                }
+            }
+        } catch (Exception e) {
+            Log.w(Constants.TAG, "Unable to read contact mappings for pruning", e);
+            return;
+        }
+
+        final int chunkSize = 500;
+        for (int i = 0; i < staleIds.size(); i += chunkSize) {
+            List<Long> chunk = staleIds.subList(i, Math.min(i + chunkSize, staleIds.size()));
+            // IDs are numbers read from our own database, so inlining them is safe
+            String selection = BaseColumns._ID + " IN (" + TextUtils.join(",", chunk) + ")";
+            contentResolver.delete(BirthdayAdapterContract.ContactMapping.CONTENT_URI, selection, null);
+        }
+        if (!staleIds.isEmpty()) {
+            Log.d(Constants.TAG, "Pruned " + staleIds.size() + " unused contact mappings.");
+        }
+    }
+
+    /**
      * @return {@code true} if the batch was applied, {@code false} if it failed.
      */
     private boolean applyBatchOperations(ContentResolver contentResolver, ArrayList<ContentProviderOperation> operationList) {
@@ -503,8 +562,8 @@ public class BirthdayWorker extends Worker {
         }
     }
 
-    private ArrayList<String> getExistingEventUids(Context context, ContentResolver contentResolver, long calendarId) {
-        ArrayList<String> existingUids = new ArrayList<>();
+    private Set<String> getExistingEventUids(Context context, ContentResolver contentResolver, long calendarId) {
+        Set<String> existingUids = new HashSet<>();
         Uri uri = CalendarHelper.getBirthdayAdapterUri(context, CalendarContract.Events.CONTENT_URI);
 
         try (Cursor cursor = contentResolver.query(uri,
@@ -526,36 +585,51 @@ public class BirthdayWorker extends Worker {
         return existingUids;
     }
 
-    public static boolean hasContactsEventsToSync(Context context) {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
-            return false;
-        }
-        try (Cursor cursor = queryContactsEvents(context, context.getContentResolver())) {
-            return cursor != null && cursor.getCount() > 0;
-        } catch (Exception e) {
-            Log.e(Constants.TAG, "Error checking contacts events to sync", e);
-            return false;
+    /**
+     * Result of a single pass over the contact events that would be synced.
+     */
+    public static final class ContactEventsSummary {
+        public final boolean hasEvents;
+        public final boolean hasNonBirthdayEvents;
+
+        ContactEventsSummary(boolean hasEvents, boolean hasNonBirthdayEvents) {
+            this.hasEvents = hasEvents;
+            this.hasNonBirthdayEvents = hasNonBirthdayEvents;
         }
     }
 
-    public static boolean hasCustomContactsEventsToSync(Context context) {
+    /**
+     * Scans the syncable contact events once and reports whether there are any events and whether
+     * any of them is not a birthday. Use this instead of calling {@link #hasContactsEventsToSync}
+     * and {@link #hasCustomContactsEventsToSync} separately, which scans twice.
+     */
+    public static ContactEventsSummary summarizeContactsEvents(Context context) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
-            return false;
+            return new ContactEventsSummary(false, false);
         }
         try (Cursor cursor = queryContactsEvents(context, context.getContentResolver())) {
-            if (cursor == null) return false;
+            if (cursor == null || cursor.getCount() == 0) {
+                return new ContactEventsSummary(false, false);
+            }
             int typeColumn = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Event.TYPE);
             while (cursor.moveToNext()) {
-                int type = cursor.getInt(typeColumn);
-                if (type != ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY) {
-                    return true;
+                if (cursor.getInt(typeColumn) != ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY) {
+                    return new ContactEventsSummary(true, true);
                 }
             }
-            return false;
+            return new ContactEventsSummary(true, false);
         } catch (Exception e) {
-            Log.e(Constants.TAG, "Error checking custom contacts events to sync", e);
-            return false;
+            Log.e(Constants.TAG, "Error checking contacts events to sync", e);
+            return new ContactEventsSummary(false, false);
         }
+    }
+
+    public static boolean hasContactsEventsToSync(Context context) {
+        return summarizeContactsEvents(context).hasEvents;
+    }
+
+    public static boolean hasCustomContactsEventsToSync(Context context) {
+        return summarizeContactsEvents(context).hasNonBirthdayEvents;
     }
 
     public static Map<String, List<String>> queryRawContactGroupTitles(ContentResolver contentResolver) {
@@ -652,6 +726,19 @@ public class BirthdayWorker extends Worker {
             Log.e(Constants.TAG, "Missing READ_CONTACTS permission!");
             return null;
         }
+        return queryContactsEvents(context, contentResolver, queryRawContactGroupTitles(contentResolver));
+    }
+
+    /**
+     * Same as {@link #queryContactsEvents(Context, ContentResolver)}, but reuses group memberships
+     * the caller already queried.
+     */
+    public static Cursor queryContactsEvents(Context context, ContentResolver contentResolver,
+                                             Map<String, List<String>> contactGroupMembership) throws OperationCanceledException {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+            Log.e(Constants.TAG, "Missing READ_CONTACTS permission!");
+            return null;
+        }
 
         if (Thread.currentThread().isInterrupted()) {
             throw new OperationCanceledException();
@@ -660,7 +747,6 @@ public class BirthdayWorker extends Worker {
         SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
         boolean groupFilteringEnabled = sharedPreferences.getBoolean(context.getString(R.string.pref_group_filtering_key), context.getResources().getBoolean(R.bool.pref_group_filtering_def));
 
-        Map<String, List<String>> contactGroupMembership = queryRawContactGroupTitles(contentResolver);
         Map<String, Account> rawContactAccounts = getRawContactAccounts(contentResolver);
         HashMap<Account, HashSet<String>> blacklist = ProviderHelper.getAccountBlacklist(context);
         HashSet<String> addedEventsIdentifiers = new HashSet<>();
@@ -877,9 +963,67 @@ public class BirthdayWorker extends Worker {
         return lastName;
     }
 
+    /**
+     * Loads all structured names with a single query instead of one query per contact.
+     *
+     * @return {@code true} if the names could be prefetched; otherwise callers fall back to
+     * querying each contact individually.
+     */
+    private boolean ensureStructuredNamesLoaded(Context context) {
+        if (structuredNames != null) {
+            return structuredNamesAvailable;
+        }
+        structuredNames = new HashMap<>();
+        structuredNamesAvailable = false;
+        String[] projection = {
+                ContactsContract.Data.LOOKUP_KEY,
+                ContactsContract.CommonDataKinds.StructuredName.GIVEN_NAME,
+                ContactsContract.CommonDataKinds.StructuredName.FAMILY_NAME
+        };
+        try (Cursor cursor = context.getContentResolver().query(ContactsContract.Data.CONTENT_URI, projection,
+                ContactsContract.Data.MIMETYPE + " = ?",
+                new String[]{ContactsContract.CommonDataKinds.StructuredName.CONTENT_ITEM_TYPE}, null)) {
+            if (cursor == null) {
+                return false;
+            }
+            int lookupKeyColumn = cursor.getColumnIndex(ContactsContract.Data.LOOKUP_KEY);
+            int givenNameColumn = cursor.getColumnIndex(ContactsContract.CommonDataKinds.StructuredName.GIVEN_NAME);
+            int familyNameColumn = cursor.getColumnIndex(ContactsContract.CommonDataKinds.StructuredName.FAMILY_NAME);
+            if (lookupKeyColumn == -1 || givenNameColumn == -1 || familyNameColumn == -1) {
+                return false;
+            }
+            while (cursor.moveToNext()) {
+                String key = cursor.getString(lookupKeyColumn);
+                if (key == null) {
+                    continue;
+                }
+                String[] names = structuredNames.get(key);
+                if (names == null) {
+                    names = new String[2];
+                    structuredNames.put(key, names);
+                }
+                // A contact can have several structured names (one per raw contact); keep the first non-empty
+                if (TextUtils.isEmpty(names[0])) {
+                    names[0] = cursor.getString(givenNameColumn);
+                }
+                if (TextUtils.isEmpty(names[1])) {
+                    names[1] = cursor.getString(familyNameColumn);
+                }
+            }
+            structuredNamesAvailable = true;
+        } catch (Exception e) {
+            Log.w(Constants.TAG, "Bulk query for structured names failed, querying per contact", e);
+        }
+        return structuredNamesAvailable;
+    }
+
     private String getFirstNameFromLookupKey(Context context, String lookupKey) {
         if (lookupKey == null) {
             return null;
+        }
+        if (ensureStructuredNamesLoaded(context)) {
+            String[] names = structuredNames.get(lookupKey);
+            return names != null && !TextUtils.isEmpty(names[0]) ? names[0] : null;
         }
         Uri lookupUri = Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_LOOKUP_URI, lookupKey);
         Uri dataUri = Uri.withAppendedPath(lookupUri, ContactsContract.Contacts.Data.CONTENT_DIRECTORY);
@@ -909,6 +1053,10 @@ public class BirthdayWorker extends Worker {
     private String getLastNameFromLookupKey(Context context, String lookupKey) {
         if (lookupKey == null) {
             return null;
+        }
+        if (ensureStructuredNamesLoaded(context)) {
+            String[] names = structuredNames.get(lookupKey);
+            return names != null && !TextUtils.isEmpty(names[1]) ? names[1] : null;
         }
         Uri lookupUri = Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_LOOKUP_URI, lookupKey);
         Uri dataUri = Uri.withAppendedPath(lookupUri, ContactsContract.Contacts.Data.CONTENT_DIRECTORY);
