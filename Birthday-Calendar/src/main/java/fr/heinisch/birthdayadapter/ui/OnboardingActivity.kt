@@ -559,7 +559,7 @@ private fun OnboardingFinishPage(
                     try {
                         context.startActivity(intent)
                     } catch (_: ActivityNotFoundException) {
-                        Toast.makeText(context, "No calendar app found", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, R.string.no_calendar_app_found, Toast.LENGTH_SHORT).show()
                     }
                 }
             ) {

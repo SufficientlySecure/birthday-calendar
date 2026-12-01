@@ -311,7 +311,7 @@ private fun MainScreen(
     }
 
     val title = if (!isFullVersion) {
-        stringResource(R.string.app_name) + " (Free)"
+        stringResource(R.string.app_title_free, stringResource(R.string.app_name))
     } else {
         stringResource(R.string.app_name)
     }
