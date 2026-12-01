@@ -24,6 +24,7 @@ package fr.heinisch.birthdayadapter.ui
 import android.Manifest
 import android.content.ContentUris
 import android.content.Context
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
@@ -414,7 +415,7 @@ internal fun BasePreferenceScreenContent(
             iconRes = R.drawable.ic_contacts,
             onClick = {
                 val intent = Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI)
-                context.startActivity(intent)
+                context.startActivityOrShowError(intent)
             }
         )
 
@@ -439,7 +440,7 @@ internal fun BasePreferenceScreenContent(
                 builder.appendPath("time")
                 ContentUris.appendId(builder, Calendar.getInstance().timeInMillis)
                 val intent = Intent(Intent.ACTION_VIEW).setData(builder.build())
-                context.startActivity(intent)
+                context.startActivityOrShowError(intent)
             }
         )
 
@@ -623,6 +624,18 @@ internal fun CustomEventsInfoCard(onDismiss: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+}
+
+/**
+ * Starts [intent], or tells the user when no app can handle it (e.g. no contacts or calendar app
+ * on the device) instead of crashing with an ActivityNotFoundException.
+ */
+private fun Context.startActivityOrShowError(intent: Intent) {
+    try {
+        startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(this, R.string.no_app_found, Toast.LENGTH_SHORT).show()
     }
 }
 
