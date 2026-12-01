@@ -22,12 +22,15 @@
 package fr.heinisch.birthdayadapter.ui
 
 import android.app.Activity
+import android.content.ContentResolver
 import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
 import android.provider.CalendarContract
 import android.provider.ContactsContract
 import android.provider.ContactsContract.QuickContact
+import android.widget.Toast
+import fr.heinisch.birthdayadapter.R
 import fr.heinisch.birthdayadapter.provider.BirthdayAdapterContract
 import fr.heinisch.birthdayadapter.util.Constants
 import fr.heinisch.birthdayadapter.util.Log
@@ -46,12 +49,14 @@ class ShowContactActivity : Activity() {
             Log.d(Constants.TAG, "Handling EXTRA_CUSTOM_APP_URI: $customAppUri")
             if (customAppUri != null) {
                 val rawUri = Uri.parse(customAppUri)
-                // If it's a contact lookup URI, try to heal it using our logic
-                uri = if (rawUri.toString().contains(ContactsContract.Contacts.CONTENT_LOOKUP_URI.toString())) {
-                    val lookupKey = rawUri.lastPathSegment
+                uri = if (isContactsUri(rawUri)) {
+                    // If it's a contact lookup URI, try to heal it using our logic
+                    val lookupKey = lookupKeyOf(rawUri)
                     if (lookupKey != null) resolveContactUri(lookupKey) else rawUri
                 } else {
-                    rawUri
+                    // This activity is exported: only hand contact URIs to QuickContact
+                    Log.w(Constants.TAG, "Ignoring non-contacts URI")
+                    null
                 }
             }
         }
@@ -88,16 +93,27 @@ class ShowContactActivity : Activity() {
             }
         } else {
             Log.e(Constants.TAG, "No valid contact found!")
+            Toast.makeText(this, R.string.contact_not_found, Toast.LENGTH_SHORT).show()
         }
 
         finish()
+    }
+
+    private fun isContactsUri(uri: Uri): Boolean =
+        uri.scheme == ContentResolver.SCHEME_CONTENT && uri.authority == ContactsContract.AUTHORITY
+
+    /** Returns the key of a `content://com.android.contacts/contacts/lookup/<key>[/<id>]` URI. */
+    private fun lookupKeyOf(uri: Uri): String? {
+        val segments = uri.pathSegments
+        val index = segments.indexOf("lookup")
+        return if (index >= 0 && index + 1 < segments.size) segments[index + 1] else null
     }
 
     /**
      * Tries to find the best possible URI for a contact.
      * If the direct lookup via Key fails, it performs a fallback search in the Data table.
      */
-    private fun resolveContactUri(lookupKey: String): Uri {
+    private fun resolveContactUri(lookupKey: String): Uri? {
         val baseLookupUri = ContactsContract.Contacts.CONTENT_LOOKUP_URI.buildUpon()
             .appendPath(lookupKey)
             .build()
@@ -138,7 +154,8 @@ class ShowContactActivity : Activity() {
             Log.e(Constants.TAG, "Fallback failed", e)
         }
 
-        return baseLookupUri
+        // The contact no longer exists; the caller tells the user instead of opening an error screen
+        return null
     }
 
     private fun resolveInternalId(id: String): String? {
