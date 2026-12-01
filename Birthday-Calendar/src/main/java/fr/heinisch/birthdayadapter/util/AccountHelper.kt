@@ -89,10 +89,12 @@ class AccountHelper(private val mContext: Context) {
     fun addAccountAndSync(): Bundle? {
         var result: Bundle? = null
 
-        // Clear any old events before creating a new account and calendar
-        CalendarHelper.clearAllEvents(mContext)
-
         if (!isAccountExistInAccountManager()) {
+            // Only clear leftovers when the account is really being (re-)created. For an existing
+            // account this used to wipe every event on each call (e.g. re-enabling, onboarding),
+            // and it ran outside the sync lock, racing with a running sync.
+            CalendarHelper.clearAllEvents(mContext)
+
             Log.d(Constants.TAG, "Account does not exist. Adding account...")
 
             val am = AccountManager.get(mContext)

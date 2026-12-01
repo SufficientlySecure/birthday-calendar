@@ -78,6 +78,47 @@ class AccountHelperTest {
         assertTrue(accountHelper.isAccountActivated())
     }
 
+    /** Counts "clear all events" deletes (selection "1") issued against the calendar provider. */
+    class ClearCountingCalendarProvider : android.content.ContentProvider() {
+        @Volatile
+        var clearAllDeletes = 0
+
+        override fun onCreate(): Boolean = true
+        override fun query(
+            uri: android.net.Uri,
+            projection: Array<out String>?,
+            selection: String?,
+            selectionArgs: Array<out String>?,
+            sortOrder: String?
+        ): android.database.Cursor = android.database.MatrixCursor(projection ?: arrayOf(android.provider.BaseColumns._ID))
+
+        override fun getType(uri: android.net.Uri): String? = null
+        override fun insert(uri: android.net.Uri, values: android.content.ContentValues?): android.net.Uri? = null
+        override fun delete(uri: android.net.Uri, selection: String?, selectionArgs: Array<out String>?): Int {
+            if (uri.path == android.provider.CalendarContract.Events.CONTENT_URI.path && selection == "1") {
+                clearAllDeletes++
+            }
+            return 0
+        }
+
+        override fun update(uri: android.net.Uri, values: android.content.ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int = 0
+    }
+
+    @Test
+    fun testAddAccountAndSyncDoesNotClearEventsOfExistingAccount() {
+        val calendarProvider = org.robolectric.Robolectric.buildContentProvider(ClearCountingCalendarProvider::class.java)
+            .create(android.provider.CalendarContract.AUTHORITY)
+            .get()
+
+        accountHelper.addAccountAndSync()
+        val clearsAfterCreation = calendarProvider.clearAllDeletes
+        assertEquals(1, clearsAfterCreation)
+
+        // Account exists now: calling again must sync, but not wipe the calendar
+        accountHelper.addAccountAndSync()
+        assertEquals(clearsAfterCreation, calendarProvider.clearAllDeletes)
+    }
+
     @Test
     fun testDifferentialSyncSchedulesPeriodicWorkOnlyWhenFullVersionUnlocked() {
         if (!BuildConfig.FULL_VERSION) {
