@@ -351,17 +351,11 @@ class SyncIntegrationTest {
 
     private fun parseEventDateStringForTest(context: Context, dateStr: String): java.util.Date? {
         val worker = BirthdayWorker(context, mockk(relaxed = true))
-        val method = BirthdayWorker::class.java.getDeclaredMethod("parseEventDateString", Context::class.java, String::class.java, String::class.java)
-        method.isAccessible = true
-        val parsed = method.invoke(worker, context, dateStr, "Test") as? BirthdayWorker.ParsedEventDate
-        return parsed?.toDate()
+        return worker.parseEventDateString(context, dateStr, "Test")?.toDate()
     }
 
     private fun workerGetRawContactGroupTitles(context: Context, contentResolver: ContentResolver): Map<String, List<String>> {
         val worker = BirthdayWorker(context, mockk<WorkerParameters>(relaxed = true))
-        val method = BirthdayWorker::class.java.getDeclaredMethod("getRawContactGroupTitles", ContentResolver::class.java)
-        method.isAccessible = true
-        @Suppress("UNCHECKED_CAST")
-        return method.invoke(worker, contentResolver) as Map<String, List<String>>
+        return worker.getRawContactGroupTitles(contentResolver)
     }
 }

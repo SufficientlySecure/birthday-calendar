@@ -865,7 +865,8 @@ public class BirthdayWorker extends Worker {
         return queryContactsEvents(context, contentResolver);
     }
 
-    private String generateTitle(Context context, int eventType, Cursor cursor,
+    @VisibleForTesting
+    String generateTitle(Context context, int eventType, Cursor cursor,
                                  int eventCustomLabelColumn, boolean includeAge, String displayName, int age, String lookupKey, Map<String, String> firstNameCache, Map<String, String> lastNameCache, boolean useLastNameFirst) {
         if (TextUtils.isEmpty(displayName)) {
             return null;
@@ -1187,7 +1188,8 @@ public class BirthdayWorker extends Worker {
         }
     }
 
-    private ParsedEventDate parseEventDateString(Context context, String eventDateString, String displayName)
+    @VisibleForTesting
+    ParsedEventDate parseEventDateString(Context context, String eventDateString, String displayName)
             throws OperationCanceledException {
         if (isStopped()) {
             throw new OperationCanceledException();

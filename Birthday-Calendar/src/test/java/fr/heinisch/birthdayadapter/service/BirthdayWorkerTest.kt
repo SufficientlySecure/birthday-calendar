@@ -481,15 +481,9 @@ class BirthdayWorkerTest {
     fun testParseEventDateStringSupportsAllFormatsAndInvalidInputs() {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val worker = createWorker(BirthdayWorker.ACTION_SYNC)
-        val parseMethod = BirthdayWorker::class.java.getDeclaredMethod(
-            "parseEventDateString",
-            Context::class.java,
-            String::class.java,
-            String::class.java
-        ).apply { isAccessible = true }
 
         fun parse(dateStr: String?): BirthdayWorker.ParsedEventDate? {
-            return parseMethod.invoke(worker, context, dateStr, "Test") as? BirthdayWorker.ParsedEventDate
+            return worker.parseEventDateString(context, dateStr, "Test") as? BirthdayWorker.ParsedEventDate
         }
 
         fun parseToCal(dateStr: String?): Calendar? {
@@ -564,15 +558,9 @@ class BirthdayWorkerTest {
     @Test
     fun testParseEventDateStringRejectsTrailingTextButAcceptsTime() {
         val worker = createWorker(BirthdayWorker.ACTION_SYNC)
-        val parseMethod = BirthdayWorker::class.java.getDeclaredMethod(
-            "parseEventDateString",
-            Context::class.java,
-            String::class.java,
-            String::class.java
-        ).apply { isAccessible = true }
 
         fun parse(dateStr: String): BirthdayWorker.ParsedEventDate? {
-            return parseMethod.invoke(worker, context, dateStr, "Test") as? BirthdayWorker.ParsedEventDate
+            return worker.parseEventDateString(context, dateStr, "Test") as? BirthdayWorker.ParsedEventDate
         }
 
         assertNull(parse("1990-05-12 junk"))
@@ -592,14 +580,8 @@ class BirthdayWorkerTest {
             .putBoolean(context.getString(R.string.pref_prefer_dd_slash_mm_key), false)
             .commit()
         val worker = createWorker(BirthdayWorker.ACTION_SYNC)
-        val parseMethod = BirthdayWorker::class.java.getDeclaredMethod(
-            "parseEventDateString",
-            Context::class.java,
-            String::class.java,
-            String::class.java
-        ).apply { isAccessible = true }
 
-        val parsed = parseMethod.invoke(worker, context, "05/12/90", "Test") as BirthdayWorker.ParsedEventDate
+        val parsed = worker.parseEventDateString(context, "05/12/90", "Test") as BirthdayWorker.ParsedEventDate
         assertTrue(parsed.hasYear())
         assertEquals(1990, parsed.birthYear)
         assertEquals(java.time.MonthDay.of(5, 12), parsed.monthDay)
@@ -618,15 +600,9 @@ class BirthdayWorkerTest {
     @Test
     fun testLeapYearBirthdayShiftToMarchFirstInNonLeapYears() {
         val worker = createWorker(BirthdayWorker.ACTION_SYNC)
-        val parseMethod = BirthdayWorker::class.java.getDeclaredMethod(
-            "parseEventDateString",
-            Context::class.java,
-            String::class.java,
-            String::class.java
-        ).apply { isAccessible = true }
 
-        val dateWithYear = parseMethod.invoke(worker, context, "2000-02-29", "Test") as BirthdayWorker.ParsedEventDate
-        val dateWithoutYear = parseMethod.invoke(worker, context, "--02-29", "Test") as BirthdayWorker.ParsedEventDate
+        val dateWithYear = worker.parseEventDateString(context, "2000-02-29", "Test") as BirthdayWorker.ParsedEventDate
+        val dateWithoutYear = worker.parseEventDateString(context, "--02-29", "Test") as BirthdayWorker.ParsedEventDate
 
         for (parsedDate in listOf(dateWithYear, dateWithoutYear)) {
             // Leap year 2024: Should be February 29th
@@ -667,20 +643,6 @@ class BirthdayWorkerTest {
         fakeContactsProvider.structuredNames["lk_max"] = "Max" to "Mustermann"
 
         val worker = createWorker(BirthdayWorker.ACTION_SYNC)
-        val genTitleMethod = BirthdayWorker::class.java.getDeclaredMethod(
-            "generateTitle",
-            Context::class.java,
-            Int::class.javaPrimitiveType,
-            Cursor::class.java,
-            Int::class.javaPrimitiveType,
-            Boolean::class.javaPrimitiveType,
-            String::class.java,
-            Int::class.javaPrimitiveType,
-            String::class.java,
-            MutableMap::class.java,
-            MutableMap::class.java,
-            Boolean::class.javaPrimitiveType
-        ).apply { isAccessible = true }
 
         val cursor = MatrixCursor(arrayOf(ContactsContract.CommonDataKinds.Event.LABEL)).apply {
             addRow(arrayOf<Any?>("Namenstag"))
@@ -689,8 +651,7 @@ class BirthdayWorkerTest {
         cursor.moveToFirst()
 
         // Jubilee year 30 with useLastNameFirst = true
-        val jubileeTitle = genTitleMethod.invoke(
-            worker,
+        val jubileeTitle = worker.generateTitle(
             context,
             ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY,
             cursor,
@@ -706,8 +667,7 @@ class BirthdayWorkerTest {
         assertEquals("\uD83C\uDF89 Max (Mustermann, Max) turns 30", jubileeTitle)
 
         // Non-jubilee year 31 with useLastNameFirst = false
-        val normalTitle = genTitleMethod.invoke(
-            worker,
+        val normalTitle = worker.generateTitle(
             context,
             ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY,
             cursor,
@@ -723,8 +683,7 @@ class BirthdayWorkerTest {
         assertEquals("Max (Max Mustermann) turns 31", normalTitle)
 
         // Custom event with label
-        val customTitle = genTitleMethod.invoke(
-            worker,
+        val customTitle = worker.generateTitle(
             context,
             ContactsContract.CommonDataKinds.Event.TYPE_CUSTOM,
             cursor,
@@ -741,8 +700,7 @@ class BirthdayWorkerTest {
 
         // Custom event with null label falls back to TYPE_OTHER
         cursor.moveToNext()
-        val customFallbackTitle = genTitleMethod.invoke(
-            worker,
+        val customFallbackTitle = worker.generateTitle(
             context,
             ContactsContract.CommonDataKinds.Event.TYPE_CUSTOM,
             cursor,
@@ -758,8 +716,7 @@ class BirthdayWorkerTest {
         assertEquals("Other: Max Mustermann", customFallbackTitle)
 
         // Empty display name returns null
-        val emptyTitle = genTitleMethod.invoke(
-            worker,
+        val emptyTitle = worker.generateTitle(
             context,
             ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY,
             cursor,
