@@ -875,6 +875,29 @@ class BirthdayWorkerTest {
     }
 
     @Test
+    fun testForceResyncWaitsForRunningSyncBeforeDeletingCalendar() {
+        addAccountWithoutSync()
+        assertEquals(1L, CalendarHelper.getCalendar(context))
+
+        val worker = createWorker(BirthdayWorker.ACTION_FORCE_RESYNC)
+        var result: ListenableWorker.Result? = null
+        val workerThread = Thread { result = worker.doWork() }
+        synchronized(BirthdayWorker.sSyncLock) {
+            // Simulate another sync holding the lock
+            workerThread.start()
+            Thread.sleep(300)
+            // The calendar must not be deleted while another sync holds the lock
+            assertEquals(1, fakeCalendarProvider.calendars.size)
+            assertEquals(1L, fakeCalendarProvider.calendars[0].first)
+        }
+        workerThread.join(10_000)
+
+        assertEquals(ListenableWorker.Result.success(), result)
+        assertEquals(1, fakeCalendarProvider.calendars.size)
+        assertEquals(2L, fakeCalendarProvider.calendars[0].first)
+    }
+
+    @Test
     fun testHasContactsEventsToSyncReturnsFalseWhenPermissionDenied() {
         shadowOf(context as Application).denyPermissions(Manifest.permission.READ_CONTACTS)
         assertFalse(BirthdayWorker.hasContactsEventsToSync(context))

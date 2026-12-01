@@ -92,7 +92,8 @@ public class BirthdayWorker extends Worker {
     public static final String ACTION_SYNC = "SYNC";
     public static final String ACTION_FORCE_RESYNC = "FORCE_RESYNC";
 
-    private static final Object sSyncLock = new Object();
+    @VisibleForTesting
+    static final Object sSyncLock = new Object();
 
     /** Maximum number of operations per applyBatch() call, to stay below the Binder limit. */
     private static final int MAX_BATCH_SIZE = 200;
@@ -141,9 +142,13 @@ public class BirthdayWorker extends Worker {
                     break;
                 case ACTION_FORCE_RESYNC:
                     Log.d(Constants.TAG, "Forcing a full resync...");
-                    CalendarHelper.deleteCalendar(getApplicationContext());
-                    if (!performSync(getApplicationContext())) {
-                        return Result.retry();
+                    // Delete and rebuild under the same lock as every other sync, so a concurrent
+                    // differential sync cannot insert into a calendar that is being deleted.
+                    synchronized (sSyncLock) {
+                        CalendarHelper.deleteCalendar(getApplicationContext());
+                        if (!performSync(getApplicationContext())) {
+                            return Result.retry();
+                        }
                     }
                     break;
                 case ACTION_SYNC:
