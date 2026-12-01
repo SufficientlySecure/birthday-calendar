@@ -229,13 +229,13 @@ internal fun ExtendedPreferencesScreen() {
     // States for preferences
     var currentColor by remember { mutableIntStateOf(PreferencesHelper.getColor(context)) }
     var groupFiltering by remember {
-        mutableStateOf(prefs.getBoolean(resources.getString(R.string.pref_group_filtering_key), true))
+        mutableStateOf(PreferencesHelper.isGroupFilteringEnabled(context))
     }
     var nameFormat by remember {
-        mutableStateOf(prefs.getBoolean(resources.getString(R.string.pref_name_format_key), true))
+        mutableStateOf(PreferencesHelper.getUseLastNameFirst(context))
     }
     var titleEnable by remember {
-        mutableStateOf(prefs.getBoolean(resources.getString(R.string.pref_title_enable_key), false))
+        mutableStateOf(PreferencesHelper.isTitleCustomizationEnabled(context))
     }
     var jubileeYears by remember {
         mutableStateOf(PreferencesHelper.getJubileeYears(context) ?: "")
@@ -304,9 +304,10 @@ internal fun ExtendedPreferencesScreen() {
                         isFullVersion = VersionHelper.isFullVersionUnlocked(context)
                     }
                 }
-                resources.getString(R.string.pref_group_filtering_key) -> groupFiltering = sharedPreferences.getBoolean(key, true)
-                resources.getString(R.string.pref_name_format_key) -> nameFormat = sharedPreferences.getBoolean(key, true)
-                resources.getString(R.string.pref_title_enable_key) -> titleEnable = sharedPreferences.getBoolean(key, false)
+                // Read through PreferencesHelper so the defaults match the ones the sync uses
+                resources.getString(R.string.pref_group_filtering_key) -> groupFiltering = PreferencesHelper.isGroupFilteringEnabled(context)
+                resources.getString(R.string.pref_name_format_key) -> nameFormat = PreferencesHelper.getUseLastNameFirst(context)
+                resources.getString(R.string.pref_title_enable_key) -> titleEnable = PreferencesHelper.isTitleCustomizationEnabled(context)
                 resources.getString(R.string.pref_jubilee_years_key) -> jubileeYears = PreferencesHelper.getJubileeYears(context) ?: ""
                 resources.getString(R.string.pref_color_key) -> currentColor = PreferencesHelper.getColor(context)
                 resources.getString(R.string.pref_reminders_key) -> reminderMinutesList = PreferencesHelper.getAllReminderMinutes(context).toList()

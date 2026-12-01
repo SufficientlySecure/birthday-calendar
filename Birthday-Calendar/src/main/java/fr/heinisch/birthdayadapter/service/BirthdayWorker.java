@@ -50,7 +50,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.VisibleForTesting;
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
-import androidx.preference.PreferenceManager;
 import androidx.work.ForegroundInfo;
 import androidx.work.Worker;
 import androidx.work.WorkerParameters;
@@ -744,8 +743,7 @@ public class BirthdayWorker extends Worker {
             throw new OperationCanceledException();
         }
 
-        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
-        boolean groupFilteringEnabled = sharedPreferences.getBoolean(context.getString(R.string.pref_group_filtering_key), context.getResources().getBoolean(R.bool.pref_group_filtering_def));
+        boolean groupFilteringEnabled = PreferencesHelper.isGroupFilteringEnabled(context);
 
         Map<String, Account> rawContactAccounts = getRawContactAccounts(contentResolver);
         HashMap<Account, HashSet<String>> blacklist = ProviderHelper.getAccountBlacklist(context);

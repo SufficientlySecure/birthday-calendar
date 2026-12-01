@@ -230,6 +230,24 @@ object PreferencesHelper {
     }
 
     @JvmStatic
+    fun isGroupFilteringEnabled(context: Context): Boolean {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        return prefs.getBoolean(
+            context.getString(R.string.pref_group_filtering_key),
+            context.resources.getBoolean(R.bool.pref_group_filtering_def)
+        )
+    }
+
+    @JvmStatic
+    fun isTitleCustomizationEnabled(context: Context): Boolean {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        return prefs.getBoolean(
+            context.getString(R.string.pref_title_enable_key),
+            context.resources.getBoolean(R.bool.pref_title_enable_def)
+        )
+    }
+
+    @JvmStatic
     fun getJubileeYears(context: Context): String? {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         return prefs.getString(

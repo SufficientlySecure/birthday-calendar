@@ -201,4 +201,32 @@ class PreferencesHelperTest {
         assertNotNull(defaultEventTypes)
         assertEquals(4, defaultEventTypes!!.size)
     }
+
+    @Test
+    fun testBooleanDefaultsComeFromResources() {
+        // Nothing stored: the helpers (used by the settings screen and by the sync) must agree
+        // with the resource defaults instead of hard-coded UI defaults.
+        assertEquals(
+            context.resources.getBoolean(R.bool.pref_group_filtering_def),
+            PreferencesHelper.isGroupFilteringEnabled(context)
+        )
+        assertEquals(
+            context.resources.getBoolean(R.bool.pref_name_format_def),
+            PreferencesHelper.getUseLastNameFirst(context)
+        )
+        assertEquals(
+            context.resources.getBoolean(R.bool.pref_title_enable_def),
+            PreferencesHelper.isTitleCustomizationEnabled(context)
+        )
+    }
+
+    @Test
+    fun testBooleanHelpersReadStoredValues() {
+        prefs.edit()
+            .putBoolean(context.getString(R.string.pref_group_filtering_key), true)
+            .putBoolean(context.getString(R.string.pref_title_enable_key), true)
+            .commit()
+        assertTrue(PreferencesHelper.isGroupFilteringEnabled(context))
+        assertTrue(PreferencesHelper.isTitleCustomizationEnabled(context))
+    }
 }
