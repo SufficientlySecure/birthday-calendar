@@ -8,6 +8,7 @@ import fr.heinisch.birthdayadapter.R
 import fr.heinisch.birthdayadapter.provider.BirthdayAdapterContract
 import fr.heinisch.birthdayadapter.provider.BirthdayAdapterProvider
 import fr.heinisch.birthdayadapter.util.AccountHelper
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -197,6 +198,49 @@ class OnboardingTest {
             .get()
         org.junit.Assert.assertNotNull(workInfos)
         org.junit.Assert.assertEquals(1, workInfos.size)
+    }
+
+    @Test
+    fun testRepeatedActivationOnlySyncsOnce() {
+        val config = androidx.work.Configuration.Builder()
+            .setExecutor(java.util.concurrent.Executors.newSingleThreadExecutor())
+            .build()
+        try {
+            androidx.work.WorkManager.initialize(context, config)
+        } catch (_: IllegalStateException) {
+            // Already initialized
+        }
+        val workManager = androidx.work.WorkManager.getInstance(context)
+        workManager.cancelAllWork().result.get()
+        workManager.pruneWork().result.get()
+
+        val controller = Robolectric.buildActivity(OnboardingActivity::class.java).create()
+        val activity = controller.get()
+        activity.activateAdapterIfNeeded()
+        Thread.sleep(300)
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+
+        val firstWorkIds = workManager.getWorkInfosForUniqueWork("differential_sync").get().map { it.id }
+        assertEquals(1, firstWorkIds.size)
+
+        // The finish page is composed again (e.g. swiping back and forth)
+        activity.activateAdapterIfNeeded()
+        Thread.sleep(300)
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+
+        // REPLACE would have created a new work id if a second sync had been enqueued
+        val secondWorkIds = workManager.getWorkInfosForUniqueWork("differential_sync").get().map { it.id }
+        assertEquals(firstWorkIds, secondWorkIds)
+    }
+
+    @Test
+    fun testActivationStateSurvivesRecreation() {
+        val controller = Robolectric.buildActivity(OnboardingActivity::class.java).create().start().resume()
+        controller.get().activateAdapterIfNeeded()
+
+        val outState = android.os.Bundle()
+        controller.saveInstanceState(outState)
+        assertTrue(outState.getBoolean("adapter_activated", false))
     }
 
     @Test

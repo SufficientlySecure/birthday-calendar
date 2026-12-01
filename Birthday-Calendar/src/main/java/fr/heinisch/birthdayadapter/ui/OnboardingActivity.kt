@@ -92,6 +92,7 @@ class OnboardingActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_IGNORE_PERMISSION_CHECK_ONCE = "IGNORE_PERMISSION_CHECK_ONCE"
+        private const val STATE_ADAPTER_ACTIVATED = "adapter_activated"
         private val REQUIRED_PERMISSIONS = arrayOf(
             Manifest.permission.GET_ACCOUNTS,
             Manifest.permission.READ_CONTACTS,
@@ -100,8 +101,15 @@ class OnboardingActivity : ComponentActivity() {
         )
     }
 
+    /**
+     * The finish page calls [activateAdapterIfNeeded] whenever it is composed (rotation, swiping
+     * back and forth). Activation and the initial sync must only happen once per onboarding.
+     */
+    private var adapterActivated = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        adapterActivated = savedInstanceState?.getBoolean(STATE_ADAPTER_ACTIVATED, false) ?: false
 
         setContent {
             BirthdayAdapterTheme {
@@ -122,12 +130,21 @@ class OnboardingActivity : ComponentActivity() {
         return true
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_ADAPTER_ACTIVATED, adapterActivated)
+    }
+
     fun activateAdapterIfNeeded() {
         if (!areAllPermissionsGranted()) {
             val prefs = PreferenceManager.getDefaultSharedPreferences(this)
             prefs.edit { putBoolean(getString(R.string.pref_enabled_key), false) }
             return
         }
+        if (adapterActivated) {
+            return
+        }
+        adapterActivated = true
         val accountHelper = AccountHelper(this)
         java.util.concurrent.Executors.newSingleThreadExecutor().execute {
             accountHelper.addAccountAndSync()
