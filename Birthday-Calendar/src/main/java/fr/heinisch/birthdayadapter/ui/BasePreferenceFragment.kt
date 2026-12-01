@@ -152,7 +152,9 @@ internal fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
         context.getSharedPreferences("sync_status_prefs", Context.MODE_PRIVATE)
     }
 
-    var isEnabled by remember { mutableStateOf(accountHelper.isAccountActivated()) }
+    // Start from the stored preference (cheap); the real account state is checked on a
+    // background thread below. Calling AccountManager here would block composition with IPC.
+    var isEnabled by remember { mutableStateOf(defaultPrefs.getBoolean(prefEnabledKey, false)) }
     var lastSyncTimestamp by remember {
         mutableLongStateOf(syncStatusPrefs.getLong("last_sync_timestamp", 0))
     }
@@ -265,7 +267,8 @@ internal fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
     }
 
     val syncSummary = remember(lastSyncTimestamp, workInfo, isEnabled, currentTime) {
-        buildSyncSummary(context, lastSyncTimestamp, workInfo, accountHelper.isAccountActivated())
+        // isEnabled mirrors the account state checked off the main thread
+        buildSyncSummary(context, lastSyncTimestamp, workInfo, isEnabled)
     }
 
     val isFullVersion = remember(context) { VersionHelper.isFullVersionUnlocked(context) }
