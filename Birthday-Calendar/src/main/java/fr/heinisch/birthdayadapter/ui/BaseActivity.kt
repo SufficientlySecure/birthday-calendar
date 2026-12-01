@@ -99,6 +99,7 @@ class BaseActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        removeStalePagerFragments(savedInstanceState)
 
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
 
@@ -154,6 +155,25 @@ class BaseActivity : AppCompatActivity() {
                     initialTabIndex = initialTab
                 )
             }
+        }
+    }
+
+    /**
+     * The tabs are a ViewPager2 inside Compose (AndroidView with a generated id), so its adapter
+     * state is not restored after the activity is recreated. The FragmentManager still restores
+     * the old tab fragments ("f" + item id), which the new adapter never re-attaches; it creates
+     * new instances next to them, duplicating listeners and permission prompts. Drop them.
+     */
+    private fun removeStalePagerFragments(savedInstanceState: Bundle?) {
+        if (savedInstanceState == null) return
+        val pagerFragmentTag = Regex("^f\\d+$")
+        val stale = supportFragmentManager.fragments.filter { fragment ->
+            fragment.tag?.let { pagerFragmentTag.matches(it) } == true
+        }
+        if (stale.isNotEmpty()) {
+            val transaction = supportFragmentManager.beginTransaction()
+            stale.forEach { transaction.remove(it) }
+            transaction.commitNow()
         }
     }
 
