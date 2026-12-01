@@ -54,6 +54,50 @@ class ProviderHelperTest {
     }
 
     @Test
+    fun testMergeKeepsStoredGroupsWhenGroupsWereNotLoaded() {
+        val google = Account("alice@gmail.com", "com.google")
+        val local = Account("Phone", "com.local")
+        val stored = hashMapOf(
+            google to hashSetOf<String?>("Work"),
+            local to hashSetOf<String?>("Friends")
+        )
+
+        // Group filtering off: the list has no groups, the user only disables the Google account
+        val edited = hashMapOf(google to hashSetOf<String?>(null))
+        val merged = ProviderHelper.mergeAccountBlacklist(stored, edited, setOf(google, local), false)
+
+        assertEquals(hashSetOf<String?>(null, "Work"), merged[google])
+        assertEquals(hashSetOf<String?>("Friends"), merged[local])
+    }
+
+    @Test
+    fun testMergeKeepsAccountsThatAreNotDisplayed() {
+        val google = Account("alice@gmail.com", "com.google")
+        val hidden = Account("old@example.com", "com.example")
+        val stored = hashMapOf(
+            google to hashSetOf<String?>("Work"),
+            hidden to hashSetOf<String?>(null)
+        )
+
+        // Group filtering on: the edited state replaces the stored groups of displayed accounts
+        val edited = hashMapOf(google to hashSetOf<String?>("Family"))
+        val merged = ProviderHelper.mergeAccountBlacklist(stored, edited, setOf(google), true)
+
+        assertEquals(hashSetOf<String?>("Family"), merged[google])
+        assertEquals(hashSetOf<String?>(null), merged[hidden])
+    }
+
+    @Test
+    fun testMergeRemovesAccountWhenEverythingIsReEnabled() {
+        val google = Account("alice@gmail.com", "com.google")
+        val stored = hashMapOf(google to hashSetOf<String?>("Work", null))
+
+        val merged = ProviderHelper.mergeAccountBlacklist(stored, hashMapOf(), setOf(google), true)
+
+        assertTrue(merged.isEmpty())
+    }
+
+    @Test
     fun testContactMappingDeduplicatesLookupKeyAndSupportsQueryDelete() {
         val values = ContentValues().apply {
             put(BirthdayAdapterContract.ContactMappingColumns.LOOKUP_KEY, "abc-123")

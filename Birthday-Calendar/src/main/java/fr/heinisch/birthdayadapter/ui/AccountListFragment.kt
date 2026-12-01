@@ -219,7 +219,15 @@ class AccountListFragment : Fragment(),
         }
 
         Log.d(Constants.TAG, "Blacklist change detected, saving new blacklist")
-        ProviderHelper.setAccountBlacklist(act, blacklist)
+        // Merge instead of replacing: accounts that are not listed, and group filters that were
+        // not loaded because group filtering is off, must keep their stored state.
+        val merged = ProviderHelper.mergeAccountBlacklist(
+            ProviderHelper.getAccountBlacklist(act),
+            blacklist,
+            currentEntries.map { it.account }.toSet(),
+            isGroupFilteringEnabled()
+        )
+        ProviderHelper.setAccountBlacklist(act, merged)
 
         val accountHelper = AccountHelper(act)
         if (accountHelper.isAccountActivated()) {
