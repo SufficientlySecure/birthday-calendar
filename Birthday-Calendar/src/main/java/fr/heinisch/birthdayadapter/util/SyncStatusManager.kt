@@ -22,14 +22,27 @@ package fr.heinisch.birthdayadapter.util
 
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
+import java.util.concurrent.atomic.AtomicInteger
 
+/**
+ * Tracks whether a sync worker is running. Several workers can run at the same time (e.g. a
+ * colour change and a sync), so this counts them instead of storing one boolean that the first
+ * finishing worker would reset.
+ */
 class SyncStatusManager private constructor() {
     private val mIsSyncing = MutableLiveData<Boolean>()
+    private val runningSyncs = AtomicInteger(0)
 
     fun isSyncing(): LiveData<Boolean> = mIsSyncing
 
-    fun setSyncing(isSyncing: Boolean) {
-        mIsSyncing.postValue(isSyncing)
+    fun syncStarted() {
+        runningSyncs.incrementAndGet()
+        mIsSyncing.postValue(true)
+    }
+
+    fun syncFinished() {
+        val remaining = runningSyncs.updateAndGet { count -> if (count > 0) count - 1 else 0 }
+        mIsSyncing.postValue(remaining > 0)
     }
 
     companion object {

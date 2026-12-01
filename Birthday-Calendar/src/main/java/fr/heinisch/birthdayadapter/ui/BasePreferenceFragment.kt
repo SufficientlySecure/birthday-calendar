@@ -362,7 +362,6 @@ internal fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
             }
         },
         onForceSync = {
-            SyncStatusManager.getInstance().setSyncing(isSyncing = true)
             accountHelper.differentialSync()
         },
         onDismissTip = {

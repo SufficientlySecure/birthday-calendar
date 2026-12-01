@@ -129,7 +129,7 @@ public class BirthdayWorker extends Worker {
         final boolean shouldShowSpinner = ACTION_SYNC.equals(action) || ACTION_FORCE_RESYNC.equals(action) || ACTION_CHANGE_COLOR.equals(action);
 
         if (shouldShowSpinner) {
-            SyncStatusManager.getInstance().setSyncing(true);
+            SyncStatusManager.getInstance().syncStarted();
         }
 
         try {
@@ -167,7 +167,7 @@ public class BirthdayWorker extends Worker {
             return Result.failure();
         } finally {
             if (shouldShowSpinner) {
-                SyncStatusManager.getInstance().setSyncing(false);
+                SyncStatusManager.getInstance().syncFinished();
             }
         }
     }
