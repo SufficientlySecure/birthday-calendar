@@ -120,8 +120,15 @@ public class BirthdayWorker extends Worker {
 
         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2) {
             try {
-                setForegroundAsync(getForegroundInfo());
+                // Wait for the result: the call is asynchronous, and failures (e.g. a foreground
+                // service start that is not allowed from the background) are only reported through
+                // the future. Blocking is fine here, doWork() runs on a background thread.
+                setForegroundAsync(getForegroundInfo()).get();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                Log.w(Constants.TAG, "Interrupted while promoting the worker to the foreground", e);
             } catch (Exception e) {
+                // The sync still runs, just without a foreground notification
                 Log.w(Constants.TAG, "Failed to set foreground service info for worker", e);
             }
         }
