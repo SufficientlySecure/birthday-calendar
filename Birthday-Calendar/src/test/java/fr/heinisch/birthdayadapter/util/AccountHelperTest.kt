@@ -148,7 +148,18 @@ class AccountHelperTest {
     }
 
     @Test
-    fun testTriggerFullResyncEnqueuesFullResyncWork() {
+    fun testTriggerFullResyncEnqueuesFullResyncWorkAndSchedulesPeriodicSyncWhenUnlocked() {
+        if (!BuildConfig.FULL_VERSION) {
+            accountHelper.triggerFullResync()
+
+            val periodicFree = WorkManager.getInstance(context)
+                .getWorkInfosForUniqueWork("periodic_sync")
+                .get()
+                .filter { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.RUNNING }
+            assertTrue("Free version must not schedule periodic_sync on full resync", periodicFree.isEmpty())
+        }
+
+        VersionHelper.setFullVersionUnlocked(context, true)
         accountHelper.triggerFullResync()
 
         val fullResyncWork = WorkManager.getInstance(context)
@@ -156,6 +167,12 @@ class AccountHelperTest {
             .get()
             .filter { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.RUNNING }
         assertEquals(1, fullResyncWork.size)
+
+        val periodicFull = WorkManager.getInstance(context)
+            .getWorkInfosForUniqueWork("periodic_sync")
+            .get()
+            .filter { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.RUNNING }
+        assertEquals(1, periodicFull.size)
     }
 
     @Test

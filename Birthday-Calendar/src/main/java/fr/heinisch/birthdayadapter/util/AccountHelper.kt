@@ -148,11 +148,9 @@ class AccountHelper(private val mContext: Context) {
     }
 
     /**
-     * Force a manual sync now using WorkManager and reschedule the periodic sync for the full version.
+     * (Re)schedules the periodic background sync if the full version is unlocked.
      */
-    fun differentialSync() {
-        Log.i(Constants.TAG, "Differential sync triggered.")
-        // (Re)schedule a periodic sync upon a manual sync
+    fun schedulePeriodicSync() {
         if (isFullVersionUnlocked(mContext)) {
             Log.d(Constants.TAG, "Enqueuing periodic sync with UPDATE policy.")
             val periodicSyncRequest = PeriodicWorkRequest.Builder(
@@ -166,16 +164,26 @@ class AccountHelper(private val mContext: Context) {
                 periodicSyncRequest
             )
         }
+    }
+
+    /**
+     * Force a manual sync now using WorkManager and reschedule the periodic sync for the full version.
+     */
+    fun differentialSync() {
+        Log.i(Constants.TAG, "Differential sync triggered.")
+        schedulePeriodicSync()
 
         // Trigger the immediate sync
         syncWithAction("differential_sync", BirthdayWorker.ACTION_SYNC)
     }
 
     /**
-     * Enqueues a worker to perform a full resync, which involves deleting the calendar and all events.
+     * Enqueues a worker to perform a full resync, which involves deleting the calendar and all events,
+     * and reschedules the periodic sync for the full version.
      */
     fun triggerFullResync() {
         Log.i(Constants.TAG, "Full resync triggered.")
+        schedulePeriodicSync()
         syncWithAction("full_resync", BirthdayWorker.ACTION_FORCE_RESYNC)
     }
 
