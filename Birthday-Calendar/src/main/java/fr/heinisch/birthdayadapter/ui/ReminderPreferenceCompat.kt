@@ -31,19 +31,53 @@ object ReminderPreferenceCompat {
     private const val ONE_DAY_MINUTES = 24 * 60
     private val DAY_BASE_VALUES = intArrayOf(0, 1, 2, 3, 5, 7, 10, 14)
 
-    fun getSummary(context: Context, minutes: Int): String {
+    /**
+     * Number of days before the event. Reminders on the day after midnight are negative minutes,
+     * hence the extra day in the calculation.
+     */
+    fun dayOf(minutes: Int): Int {
         val day = (minutes + ONE_DAY_MINUTES) / ONE_DAY_MINUTES
-        val adjustedDay = if (minutes % ONE_DAY_MINUTES == 0) day - 1 else day
-        var daySelection = 0
-        for (i in DAY_BASE_VALUES.indices) {
-            if (adjustedDay == DAY_BASE_VALUES[i]) {
-                daySelection = i
-                break
-            }
-        }
-        val dayString = context.resources.getStringArray(R.array.pref_reminder_time_drop_down)[daySelection]
+        return if (minutes % ONE_DAY_MINUTES == 0) day - 1 else day
+    }
 
-        val timeFromMinutes = abs(minutes - (adjustedDay * ONE_DAY_MINUTES))
+    /** Minutes after midnight at which the reminder fires. */
+    fun timeOfDayMinutes(minutes: Int): Int = abs(minutes - (dayOf(minutes) * ONE_DAY_MINUTES))
+
+    fun toMinutes(day: Int, hour: Int, minute: Int): Int = (day * ONE_DAY_MINUTES) - (hour * 60) - minute
+
+    /**
+     * The selectable day values. A stored value that is not one of the standard values (e.g. from
+     * an older version or a backup) is added, so opening and saving the dialog does not change it.
+     */
+    fun dayValuesIncluding(day: Int): List<Int> =
+        (DAY_BASE_VALUES.toList() + day).distinct().sorted()
+
+    fun dayLabel(context: Context, day: Int): String {
+        val index = DAY_BASE_VALUES.indexOf(day)
+        return if (index >= 0) {
+            context.resources.getStringArray(R.array.pref_reminder_time_drop_down)[index]
+        } else {
+            context.resources.getQuantityString(R.plurals.reminder_days_before, day, day)
+        }
+    }
+
+    /**
+     * Returns [current] with [newMinutes] stored at [index] (or appended when [index] is null), or
+     * null if another reminder already has that time. Reminders are stored as a set, so a
+     * duplicate would otherwise disappear silently.
+     */
+    fun applyReminderChange(current: List<Int>, index: Int?, newMinutes: Int): List<Int>? {
+        val others = current.filterIndexed { i, _ -> i != index }
+        if (newMinutes in others) return null
+        val updated = current.toMutableList()
+        if (index == null) updated.add(newMinutes) else updated[index] = newMinutes
+        return updated
+    }
+
+    fun getSummary(context: Context, minutes: Int): String {
+        val dayString = dayLabel(context, dayOf(minutes))
+
+        val timeFromMinutes = timeOfDayMinutes(minutes)
         val hour = timeFromMinutes / 60
         val minute = timeFromMinutes % 60
 

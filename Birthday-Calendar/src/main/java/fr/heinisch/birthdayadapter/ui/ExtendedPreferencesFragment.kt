@@ -29,6 +29,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
 import android.os.Build
+import android.widget.Toast
 import android.os.Bundle
 import android.os.PowerManager
 import android.text.format.DateFormat
@@ -438,11 +439,14 @@ internal fun ExtendedPreferencesScreen() {
                             title = reminderTitle,
                             initialMinutes = minutes,
                             onSave = { newMinutes ->
-                                val updated = reminderMinutesList.toMutableList()
-                                updated[index] = newMinutes
-                                reminderMinutesList = updated
-                                val set = updated.map { it.toString() }.toSet()
-                                prefs.edit { putStringSet(resources.getString(R.string.pref_reminders_key), set) }
+                                val updated = ReminderPreferenceCompat.applyReminderChange(reminderMinutesList, index, newMinutes)
+                                if (updated == null) {
+                                    Toast.makeText(context, R.string.reminder_already_exists, Toast.LENGTH_SHORT).show()
+                                } else {
+                                    reminderMinutesList = updated
+                                    val set = updated.map { it.toString() }.toSet()
+                                    prefs.edit { putStringSet(resources.getString(R.string.pref_reminders_key), set) }
+                                }
                             },
                             onDelete = {
                                 val updated = reminderMinutesList.toMutableList()
@@ -476,11 +480,14 @@ internal fun ExtendedPreferencesScreen() {
                         title = resources.getString(R.string.add_reminder),
                         initialMinutes = resources.getInteger(R.integer.pref_reminder_time_def),
                         onSave = { newMinutes ->
-                            val updated = reminderMinutesList.toMutableList()
-                            updated.add(newMinutes)
-                            reminderMinutesList = updated
-                            val set = updated.map { it.toString() }.toSet()
-                            prefs.edit { putStringSet(resources.getString(R.string.pref_reminders_key), set) }
+                            val updated = ReminderPreferenceCompat.applyReminderChange(reminderMinutesList, null, newMinutes)
+                            if (updated == null) {
+                                Toast.makeText(context, R.string.reminder_already_exists, Toast.LENGTH_SHORT).show()
+                            } else {
+                                reminderMinutesList = updated
+                                val set = updated.map { it.toString() }.toSet()
+                                prefs.edit { putStringSet(resources.getString(R.string.pref_reminders_key), set) }
+                            }
                         },
                         onDelete = null
                     )
@@ -518,11 +525,14 @@ internal fun ExtendedPreferencesScreen() {
                             title = reminderTitle,
                             initialMinutes = minutes,
                             onSave = { newMinutes ->
-                                val updated = additionalReminderMinutesList.toMutableList()
-                                updated[index] = newMinutes
-                                additionalReminderMinutesList = updated
-                                val set = updated.map { it.toString() }.toSet()
-                                prefs.edit { putStringSet(resources.getString(R.string.pref_additional_reminders_key), set) }
+                                val updated = ReminderPreferenceCompat.applyReminderChange(additionalReminderMinutesList, index, newMinutes)
+                                if (updated == null) {
+                                    Toast.makeText(context, R.string.reminder_already_exists, Toast.LENGTH_SHORT).show()
+                                } else {
+                                    additionalReminderMinutesList = updated
+                                    val set = updated.map { it.toString() }.toSet()
+                                    prefs.edit { putStringSet(resources.getString(R.string.pref_additional_reminders_key), set) }
+                                }
                             },
                             onDelete = {
                                 val updated = additionalReminderMinutesList.toMutableList()
@@ -556,11 +566,14 @@ internal fun ExtendedPreferencesScreen() {
                         title = resources.getString(R.string.add_reminder),
                         initialMinutes = resources.getInteger(R.integer.pref_additional_reminder_time_def),
                         onSave = { newMinutes ->
-                            val updated = additionalReminderMinutesList.toMutableList()
-                            updated.add(newMinutes)
-                            additionalReminderMinutesList = updated
-                            val set = updated.map { it.toString() }.toSet()
-                            prefs.edit { putStringSet(resources.getString(R.string.pref_additional_reminders_key), set) }
+                            val updated = ReminderPreferenceCompat.applyReminderChange(additionalReminderMinutesList, null, newMinutes)
+                            if (updated == null) {
+                                Toast.makeText(context, R.string.reminder_already_exists, Toast.LENGTH_SHORT).show()
+                            } else {
+                                additionalReminderMinutesList = updated
+                                val set = updated.map { it.toString() }.toSet()
+                                prefs.edit { putStringSet(resources.getString(R.string.pref_additional_reminders_key), set) }
+                            }
                         },
                         onDelete = null
                     )
@@ -803,19 +816,12 @@ internal fun ExtendedPreferencesScreen() {
         }
 
         is DialogConfig.ReminderTime -> {
-            val oneDayMinutes = 24 * 60
-            var day = (dialog.initialMinutes + oneDayMinutes) / oneDayMinutes
-            if (dialog.initialMinutes % oneDayMinutes == 0) day--
-            val dayBaseValues = intArrayOf(0, 1, 2, 3, 5, 7, 10, 14)
-            val dayOptions = stringArrayResource(R.array.pref_reminder_time_drop_down)
-            var initialDayIndex = 0
-            for (i in dayBaseValues.indices) {
-                if (day == dayBaseValues[i]) {
-                    initialDayIndex = i
-                    break
-                }
-            }
-            val timeFromMinutes = abs(dialog.initialMinutes - (day * oneDayMinutes))
+            val day = ReminderPreferenceCompat.dayOf(dialog.initialMinutes)
+            // Includes a non-standard stored day, so saving without changes keeps it
+            val dayBaseValues = ReminderPreferenceCompat.dayValuesIncluding(day)
+            val dayOptions = dayBaseValues.map { ReminderPreferenceCompat.dayLabel(context, it) }.toTypedArray()
+            val initialDayIndex = dayBaseValues.indexOf(day).coerceAtLeast(0)
+            val timeFromMinutes = ReminderPreferenceCompat.timeOfDayMinutes(dialog.initialMinutes)
             val initHour = timeFromMinutes / 60
             val initMinute = timeFromMinutes % 60
 
@@ -865,7 +871,7 @@ internal fun ExtendedPreferencesScreen() {
                 confirmButton = {
                     TextButton(onClick = {
                         val selectedDayValue = dayBaseValues[selectedDayIndex]
-                        val minutes = (selectedDayValue * oneDayMinutes) - (selectedHour * 60) - selectedMinute
+                        val minutes = ReminderPreferenceCompat.toMinutes(selectedDayValue, selectedHour, selectedMinute)
                         dialog.onSave(minutes)
                         activeDialog = null
                     }) {
