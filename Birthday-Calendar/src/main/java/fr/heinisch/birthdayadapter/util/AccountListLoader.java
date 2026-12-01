@@ -226,8 +226,19 @@ public class AccountListLoader extends AsyncTaskLoader<List<AccountListEntry>> {
                 Integer dateCountInt = contactDateCounts.get(rawContactId);
                 int dateCount = (dateCountInt == null) ? 0 : dateCountInt;
 
-                if (groupIds != null && !groupIds.isEmpty()) {
+                // Only user groups count. A contact that is only in system groups (e.g. Google's
+                // "My Contacts") is treated as "No group", exactly like the sync worker does.
+                List<String> userGroupIds = new ArrayList<>();
+                if (groupIds != null) {
                     for (String groupId : groupIds) {
+                        if (groupTitleMap.containsKey(groupId)) {
+                            userGroupIds.add(groupId);
+                        }
+                    }
+                }
+
+                if (!userGroupIds.isEmpty()) {
+                    for (String groupId : userGroupIds) {
                         int[] stats = groupStats.computeIfAbsent(groupId, k -> new int[2]);
                         stats[0]++;
                         stats[1] += dateCount;
@@ -243,17 +254,20 @@ public class AccountListLoader extends AsyncTaskLoader<List<AccountListEntry>> {
             for (Map.Entry<String, int[]> statsEntry : groupStats.entrySet()) {
                 String groupId = statsEntry.getKey();
                 String groupTitle = groupTitleMap.get(groupId);
+                boolean isNoGroup = groupId.equals(Constants.GROUP_TITLE_NO_GROUP);
 
-                if (groupId.equals(Constants.GROUP_TITLE_NO_GROUP)) {
-                    if (statsEntry.getValue()[0] > 0) {
-                        groupTitle = getContext().getString(R.string.account_list_no_group);
-                    }
+                if (isNoGroup) {
+                    // Store the language-independent constant; the UI shows the localized label
+                    groupTitle = Constants.GROUP_TITLE_NO_GROUP;
                 }
 
                 if (groupTitle != null) {
                     int[] counts = statsEntry.getValue();
                     GroupListEntry groupEntry = new GroupListEntry(groupTitle, counts[0], counts[1]);
-                    if (blacklistedGroups != null && blacklistedGroups.contains(groupTitle)) {
+                    boolean blacklisted = blacklistedGroups != null && (blacklistedGroups.contains(groupTitle)
+                            // Older versions stored the localized "No group" label
+                            || (isNoGroup && blacklistedGroups.contains(getContext().getString(R.string.account_list_no_group))));
+                    if (blacklisted) {
                         groupEntry.setSelected(false);
                     }
                     groupEntries.add(groupEntry);

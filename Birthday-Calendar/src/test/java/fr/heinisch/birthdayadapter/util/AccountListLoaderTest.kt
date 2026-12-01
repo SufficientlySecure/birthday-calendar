@@ -154,15 +154,57 @@ class AccountListLoaderTest {
         val groupTitles = first.groups.map { it.title }
         assertTrue("System Group should be excluded", groupTitles.none { it.startsWith("System Group:") })
         assertTrue(groupTitles.contains("Friends"))
-        assertTrue(groupTitles.contains(context.getString(R.string.account_list_no_group)))
+        // "No group" is stored as a language-independent constant
+        assertTrue(groupTitles.contains(Constants.GROUP_TITLE_NO_GROUP))
         assertFalse(first.groups.first { it.title == "Friends" }.isSelected)
-        assertTrue(first.groups.first { it.title == context.getString(R.string.account_list_no_group) }.isSelected)
+        assertTrue(first.groups.first { it.title == Constants.GROUP_TITLE_NO_GROUP }.isSelected)
 
         val second = entries[1]
         assertEquals(localAcc, second.account)
         assertTrue(second.isNotSelected)
         assertEquals(1, second.contactCount)
         assertEquals(0, second.dateCount)
+    }
+
+    @Test
+    fun testContactsOnlyInSystemGroupsCountAsNoGroup() {
+        val shadowAm = shadowOf(AccountManager.get(context))
+        shadowAm.addAuthenticator(AuthenticatorDescription("com.google", context.packageName, R.string.app_name, R.mipmap.ic_launcher, 0, 0))
+        val googleAcc = Account("alice@gmail.com", "com.google")
+
+        fakeContactsProvider.rawContacts.add(Triple("1", googleAcc.name, googleAcc.type))
+        fakeContactsProvider.rawContacts.add(Triple("2", googleAcc.name, googleAcc.type))
+        fakeContactsProvider.groups.add(Triple("10", "Friends", googleAcc.name))
+        fakeContactsProvider.groups.add(Triple("11", "System Group: My Contacts", googleAcc.name))
+        // Contact 1: Friends + My Contacts; contact 2: only My Contacts (typical for Google)
+        fakeContactsProvider.dataRows.add(Triple("1", ContactsContract.CommonDataKinds.GroupMembership.CONTENT_ITEM_TYPE, "10"))
+        fakeContactsProvider.dataRows.add(Triple("1", ContactsContract.CommonDataKinds.GroupMembership.CONTENT_ITEM_TYPE, "11"))
+        fakeContactsProvider.dataRows.add(Triple("2", ContactsContract.CommonDataKinds.GroupMembership.CONTENT_ITEM_TYPE, "11"))
+        fakeContactsProvider.dataRows.add(Triple("2", ContactsContract.CommonDataKinds.Event.CONTENT_ITEM_TYPE, null))
+
+        val entry = requireNotNull(AccountListLoader(context, true).loadInBackground()).single()
+
+        val noGroup = entry.groups.single { it.title == Constants.GROUP_TITLE_NO_GROUP }
+        assertEquals(1, noGroup.contactCount)
+        assertEquals(1, noGroup.dateCount)
+        assertEquals(1, entry.groups.single { it.title == "Friends" }.contactCount)
+    }
+
+    @Test
+    fun testLegacyLocalizedNoGroupEntryIsStillRecognized() {
+        val shadowAm = shadowOf(AccountManager.get(context))
+        shadowAm.addAuthenticator(AuthenticatorDescription("com.google", context.packageName, R.string.app_name, R.mipmap.ic_launcher, 0, 0))
+        val googleAcc = Account("alice@gmail.com", "com.google")
+        fakeContactsProvider.rawContacts.add(Triple("1", googleAcc.name, googleAcc.type))
+
+        ProviderHelper.setAccountBlacklist(
+            context,
+            hashMapOf(googleAcc to hashSetOf<String?>(context.getString(R.string.account_list_no_group)))
+        )
+
+        val entry = requireNotNull(AccountListLoader(context, true).loadInBackground()).single()
+
+        assertFalse(entry.groups.single { it.title == Constants.GROUP_TITLE_NO_GROUP }.isSelected)
     }
 
     @Test
