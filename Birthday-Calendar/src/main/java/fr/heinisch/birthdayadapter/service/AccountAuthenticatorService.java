@@ -25,13 +25,17 @@ import android.accounts.AbstractAccountAuthenticator;
 import android.accounts.Account;
 import android.accounts.AccountAuthenticatorResponse;
 import android.accounts.AccountManager;
+import android.accounts.NetworkErrorException;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.IBinder;
 
+import androidx.annotation.VisibleForTesting;
+
 import fr.heinisch.birthdayadapter.ui.AddAccountActivity;
+import fr.heinisch.birthdayadapter.util.AccountRemovalMarker;
 
 /**
  * Based on <a href="https://developer.android.com/training/sync-adapters/creating-authenticator.html">the Android developer guide on creating an authenticator</a>.
@@ -50,12 +54,24 @@ public class AccountAuthenticatorService extends Service {
         return mAuthenticator.getIBinder();
     }
 
-    private static class Authenticator extends AbstractAccountAuthenticator {
+    @VisibleForTesting
+    static class Authenticator extends AbstractAccountAuthenticator {
         private final Context mContext;
 
         Authenticator(Context context) {
             super(context);
             mContext = context;
+        }
+
+        /**
+         * Called by AccountManager before the account is removed, including removals from the
+         * system's account settings. Remember it, so the app does not re-create the account.
+         */
+        @Override
+        public Bundle getAccountRemovalAllowed(AccountAuthenticatorResponse response, Account account)
+                throws NetworkErrorException {
+            AccountRemovalMarker.markRemoved(mContext);
+            return super.getAccountRemovalAllowed(response, account);
         }
 
         @Override

@@ -101,6 +101,7 @@ class AccountHelper(private val mContext: Context) {
             val account = Account(Constants.getAccountName(mContext), mContext.getString(R.string.account_type))
 
             if (am.addAccountExplicitly(account, null, null)) {
+                AccountRemovalMarker.clear(mContext)
                 result = Bundle().apply {
                     putString(AccountManager.KEY_ACCOUNT_NAME, account.name)
                     putString(AccountManager.KEY_ACCOUNT_TYPE, account.type)

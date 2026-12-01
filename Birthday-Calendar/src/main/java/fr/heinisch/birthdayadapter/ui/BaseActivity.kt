@@ -71,6 +71,7 @@ import androidx.viewpager2.adapter.FragmentStateAdapter
 import androidx.viewpager2.widget.ViewPager2
 import fr.heinisch.birthdayadapter.R
 import fr.heinisch.birthdayadapter.util.AccountHelper
+import fr.heinisch.birthdayadapter.util.AccountRemovalMarker
 import fr.heinisch.birthdayadapter.util.MySharedPreferenceChangeListener
 import fr.heinisch.birthdayadapter.util.PurchaseHelperFactory
 import fr.heinisch.birthdayadapter.util.SyncStatusManager
@@ -119,7 +120,15 @@ class BaseActivity : AppCompatActivity() {
             if (!areAllPermissionsGranted()) {
                 prefs.edit { putBoolean(getString(R.string.pref_enabled_key), false) }
             } else if (!accountHelper.isAccountActivated()) {
-                Executors.newSingleThreadExecutor().execute { accountHelper.addAccountAndSync() }
+                if (AccountRemovalMarker.wasRemoved(this)) {
+                    // The user removed the account (e.g. in the system settings): respect that
+                    prefs.edit { putBoolean(getString(R.string.pref_enabled_key), false) }
+                    AccountRemovalMarker.clear(this)
+                } else {
+                    // Preferences say "enabled" but the account is missing, e.g. after a backup
+                    // was restored on a new device: re-create the account
+                    Executors.newSingleThreadExecutor().execute { accountHelper.addAccountAndSync() }
+                }
             }
         }
 
