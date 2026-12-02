@@ -157,12 +157,16 @@ class AccountHelper(private val mContext: Context) {
                 BirthdayWorker::class.java,
                 Constants.SYNC_INTERVAL_DAYS.toLong(),
                 TimeUnit.DAYS
-            ).build()
+            )
+                .setInitialDelay(Constants.SYNC_INTERVAL_DAYS.toLong(), TimeUnit.DAYS)
+                .build()
             WorkManager.getInstance(mContext).enqueueUniquePeriodicWork(
                 "periodic_sync",
                 ExistingPeriodicWorkPolicy.UPDATE,
                 periodicSyncRequest
             )
+        } else {
+            WorkManager.getInstance(mContext).cancelUniqueWork("periodic_sync")
         }
     }
 

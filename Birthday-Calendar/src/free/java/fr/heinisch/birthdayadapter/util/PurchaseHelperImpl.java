@@ -355,5 +355,6 @@ public class PurchaseHelperImpl implements IPurchaseHelper {
 
         Log.i(Constants.TAG, "unlockFullVersion: Setting full version to purchased.");
         VersionHelper.setFullVersionUnlocked(context, true);
+        new AccountHelper(context).triggerFullResync();
     }
 }

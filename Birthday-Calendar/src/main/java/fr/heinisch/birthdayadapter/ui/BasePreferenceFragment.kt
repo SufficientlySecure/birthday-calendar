@@ -91,7 +91,6 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import fr.heinisch.birthdayadapter.R
 import fr.heinisch.birthdayadapter.util.AccountHelper
-import fr.heinisch.birthdayadapter.util.Constants
 import fr.heinisch.birthdayadapter.util.SyncStatusManager
 import fr.heinisch.birthdayadapter.util.VersionHelper
 import androidx.core.content.edit
@@ -165,7 +164,7 @@ internal fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
     DisposableEffect(lifecycleOwner) {
         val liveData = WorkManager.getInstance(context).getWorkInfosForUniqueWorkLiveData("periodic_sync")
         val observer = androidx.lifecycle.Observer<List<WorkInfo>> { list ->
-            workInfo = list.firstOrNull()
+            workInfo = list.firstOrNull { it.state == WorkInfo.State.ENQUEUED }
         }
         liveData.observe(lifecycleOwner, observer)
         onDispose {
@@ -197,11 +196,12 @@ internal fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
         }
     }
 
-    // Observe SyncStatusManager to update lastSyncTimestamp when worker finishes
+    // Observe SyncStatusManager to update lastSyncTimestamp and currentTime when worker finishes
     DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.Observer<Boolean> { syncing ->
             if (!syncing) {
                 lastSyncTimestamp = syncStatusPrefs.getLong("last_sync_timestamp", 0)
+                currentTime = System.currentTimeMillis()
             }
         }
         SyncStatusManager.getInstance().isSyncing().observe(lifecycleOwner, observer)
@@ -271,7 +271,19 @@ internal fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
         buildSyncSummary(context, lastSyncTimestamp, workInfo, isEnabled)
     }
 
-    val isFullVersion = remember(context) { VersionHelper.isFullVersionUnlocked(context) }
+    var isFullVersion by remember { mutableStateOf(VersionHelper.isFullVersionUnlocked(context)) }
+
+    DisposableEffect(context) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == VersionHelper.PREF_FULL_VERSION_PURCHASED) {
+                isFullVersion = VersionHelper.isFullVersionUnlocked(context)
+            }
+        }
+        defaultPrefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose {
+            defaultPrefs.unregisterOnSharedPreferenceChangeListener(listener)
+        }
+    }
     val pm = remember(context) { context.getSystemService(Context.POWER_SERVICE) as PowerManager }
     var isIgnoringBattery by remember {
         mutableStateOf(pm.isIgnoringBatteryOptimizations(context.packageName))
@@ -642,7 +654,7 @@ private fun Context.startActivityOrShowError(intent: Intent) {
     }
 }
 
-private fun buildSyncSummary(
+internal fun buildSyncSummary(
     context: Context,
     lastSync: Long,
     workInfo: WorkInfo?,
@@ -657,12 +669,13 @@ private fun buildSyncSummary(
         )
     }
 
-    if ((isAccountActivated && workInfo != null)) {
-        val nextRun = workInfo.nextScheduleTimeMillis
+    if (isAccountActivated && workInfo != null &&
+        workInfo.state == WorkInfo.State.ENQUEUED
+    ) {
         val now = System.currentTimeMillis()
-        val sanityThreshold = now + TimeUnit.DAYS.toMillis(Constants.SYNC_INTERVAL_DAYS.toLong() * 2)
+        val nextRun = workInfo.nextScheduleTimeMillis
 
-        if (nextRun in (now + 1)..<sanityThreshold) {
+        if (nextRun > now) {
             summary += "\n" + context.getString(
                 R.string.next_sync,
                 DateUtils.getRelativeTimeSpanString(nextRun, now, DateUtils.MINUTE_IN_MILLIS)

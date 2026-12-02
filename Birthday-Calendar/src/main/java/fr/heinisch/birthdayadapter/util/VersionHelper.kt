@@ -54,7 +54,7 @@ object VersionHelper {
     @JvmStatic
     fun setFullVersionUnlocked(context: Context, purchased: Boolean) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        prefs.edit {
+        prefs.edit(commit = true) {
             putBoolean(PREF_FULL_VERSION_PURCHASED, purchased)
         }
     }
