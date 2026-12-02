@@ -189,4 +189,12 @@
     <string name="card_custom_events_title">生日之外</string>
     <string name="card_custom_events_summary">想要跟踪其他特殊日期？打开您的联系人应用，添加一个带有自定义标签的日期（例如，“孩子的生日”或“工作纪念日”），该日期也会同步到您的日历中。</string>
     <string name="dismiss">关闭</string>
+    <string name="contact_not_found">未找到联系人</string>
+    <string name="no_calendar_app_found">未找到日历应用</string>
+    <string name="no_app_found">未找到可打开此内容的应用</string>
+    <string name="reminder_already_exists">此提醒已存在</string>
+    <plurals name="reminder_days_before">
+        <item quantity="one">%d Tag vorher</item>
+        <item quantity="other">%d 天前</item>
+    </plurals>
 </resources>
