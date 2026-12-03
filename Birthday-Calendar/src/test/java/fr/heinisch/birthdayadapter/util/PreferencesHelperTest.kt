@@ -89,11 +89,10 @@ class PreferencesHelperTest {
 
     @Test
     fun testGetAdditionalReminderMinutesDefaultAndFullVersion() {
-        val freeDefault = context.resources.getInteger(R.integer.pref_reminder_time_def)
         val fullDefault = context.resources.getInteger(R.integer.pref_additional_reminder_time_def)
 
         if (!BuildConfig.FULL_VERSION) {
-            assertArrayEquals(intArrayOf(freeDefault), PreferencesHelper.getAdditionalReminderMinutes(context))
+            assertArrayEquals(intArrayOf(), PreferencesHelper.getAdditionalReminderMinutes(context))
         }
 
         VersionHelper.setFullVersionUnlocked(context, true)

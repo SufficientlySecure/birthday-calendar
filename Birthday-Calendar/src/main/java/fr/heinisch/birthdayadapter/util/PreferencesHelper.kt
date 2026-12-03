@@ -45,6 +45,10 @@ object PreferencesHelper {
      */
     @JvmStatic
     fun getAllReminderMinutes(context: Context): IntArray {
+        if (!isFullVersionUnlocked(context)) {
+            // Free version: always has one default reminder for notifications.
+            return intArrayOf(context.resources.getInteger(R.integer.pref_reminder_time_def))
+        }
         return getReminderMinutes(
             context,
             context.getString(R.string.pref_reminders_key),
@@ -57,6 +61,10 @@ object PreferencesHelper {
      */
     @JvmStatic
     fun getAdditionalReminderMinutes(context: Context): IntArray {
+        if (!isFullVersionUnlocked(context)) {
+            // Early reminders exist only in the full version.
+            return intArrayOf()
+        }
         return getReminderMinutes(
             context,
             context.getString(R.string.pref_additional_reminders_key),
@@ -66,11 +74,6 @@ object PreferencesHelper {
 
     private fun getReminderMinutes(context: Context, prefKey: String, defaultValue: Int): IntArray {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-
-        if (!isFullVersionUnlocked(context)) {
-            // Free version: always has one default reminder for notifications.
-            return intArrayOf(context.resources.getInteger(R.integer.pref_reminder_time_def))
-        }
 
         // Full version:
         val reminderSet = prefs.getStringSet(prefKey, null)
