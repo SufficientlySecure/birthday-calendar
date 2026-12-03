@@ -188,4 +188,14 @@
     <string name="card_link_verification_title">Ouvrir les contacts depuis l\'agenda</string>
     <string name="card_no_contacts_data_title">Aucun anniversaire détecté</string>
     <string name="card_custom_events_title">Plus que des anniversaires</string>
+    <string name="card_custom_events_summary">Vous souhaitez suivre d\'autres dates importantes ? Ouvrez votre application de contacts, ajoutez une date avec une étiquette personnalisée (par exemple, « Anniversaire de l\'enfant » ou « Anniversaire professionnel ») ; elle sera alors synchronisée avec votre calendrier.</string>
+    <string name="card_link_verification_summary">Pour ouvrir un contact directement depuis son événement dans le calendrier, autorisez cette application à gérer les liens « androidapp.birthdayadapter.org » dans les paramètres de votre appareil. Il s\'agit uniquement d\'un raccourci local : ni vous ni vos données ne sont jamais envoyés en ligne.</string>
+    <string name="card_no_contacts_data_summary">Cette application ne stocke pas elle-même les dates d\'anniversaire ; elle les récupère depuis votre application Contacts. Ajoutez des dates à vos contacts dans cette application pour qu\'elles puissent être intégrées à votre calendrier.</string>
+    <string name="contact_not_found">Contact introuvable</string>
+    <string name="no_app_found">Aucune application trouvée pour ouvrir ceci.</string>
+    <string name="reminder_already_exists">Ce rappel existe déjà</string>
+    <plurals name="reminder_days_before">
+        <item quantity="one">%d jour avant</item>
+        <item quantity="many">%d jours avant</item>
+    </plurals>
 </resources>

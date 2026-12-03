@@ -196,4 +196,12 @@
     <string name="card_custom_events_title">Mehr als nur Geburtstage</string>
     <string name="card_custom_events_summary">Du möchtest weitere Daten im Blick behalten? Öffne deine Kontakte-App, füge ein Datum mit einer eigenen Bezeichnung hinzu (z. B. „Geburtstag des Kindes“ oder „Arbeitsjubiläum“), und es wird ebenfalls mit deinem Kalender synchronisiert.</string>
     <string name="dismiss">Ausblenden</string>
+    <string name="contact_not_found">Kontakt nicht gefunden</string>
+    <string name="no_calendar_app_found">Keine Kalender-App gefunden</string>
+    <string name="no_app_found">Keine App gefunden, um dies zu öffnen</string>
+    <string name="reminder_already_exists">Diese Erinnerung existiert bereits</string>
+    <plurals name="reminder_days_before">
+        <item quantity="one">%d Tag vorher</item>
+        <item quantity="other">%d Tage vorher</item>
+    </plurals>
 </resources>
