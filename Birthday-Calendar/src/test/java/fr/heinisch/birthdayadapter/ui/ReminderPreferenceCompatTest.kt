@@ -58,4 +58,23 @@ class ReminderPreferenceCompatTest {
         // Saving a reminder unchanged is not a duplicate of itself
         assertEquals(current, ReminderPreferenceCompat.applyReminderChange(current, 1, 1140))
     }
+
+    @Test
+    fun testEarlyReminderExistingAsRegularIsDuplicate() {
+        val regulars = listOf(540, 1140)
+        val additionals = listOf(100)
+
+        assertNull(ReminderPreferenceCompat.applyAdditionalReminderChange(regulars, additionals, null, 540))
+    }
+
+    @Test
+    fun testRegularReminderExistingAsEarlyMovesEarlyToRegular() {
+        val regulars = listOf(540)
+        val additionals = listOf(1140, 2000)
+
+        val result = ReminderPreferenceCompat.applyRegularReminderChange(regulars, additionals, null, 1140)
+        org.junit.Assert.assertNotNull(result)
+        assertEquals(listOf(540, 1140), result!!.reminders)
+        assertEquals(listOf(2000), result.additionalReminders)
+    }
 }

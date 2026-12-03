@@ -61,17 +61,64 @@ object ReminderPreferenceCompat {
         }
     }
 
+    data class ReminderUpdateResult(
+        val reminders: List<Int>,
+        val additionalReminders: List<Int>
+    )
+
+    /**
+     * Applies a change to regular reminders, taking into account early (additional) reminders.
+     * If newMinutes exists in additionalReminders, the early reminder is removed from additionalReminders
+     * and added/updated in regularReminders.
+     * If newMinutes already exists in regularReminders (at another index), returns null (duplicate).
+     */
+    fun applyRegularReminderChange(
+        regularReminders: List<Int>,
+        additionalReminders: List<Int>,
+        index: Int?,
+        newMinutes: Int
+    ): ReminderUpdateResult? {
+        val otherRegulars = regularReminders.filterIndexed { i, _ -> i != index }
+        if (newMinutes in otherRegulars) return null
+
+        val updatedAdditional = additionalReminders.toMutableList()
+        updatedAdditional.remove(newMinutes)
+
+        val updatedRegulars = regularReminders.toMutableList()
+        if (index == null) {
+            updatedRegulars.add(newMinutes)
+        } else {
+            updatedRegulars[index] = newMinutes
+        }
+
+        return ReminderUpdateResult(updatedRegulars, updatedAdditional)
+    }
+
+    /**
+     * Applies a change to early (additional) reminders.
+     * If newMinutes exists in regularReminders or other additionalReminders, returns null (duplicate).
+     */
+    fun applyAdditionalReminderChange(
+        regularReminders: List<Int>,
+        additionalReminders: List<Int>,
+        index: Int?,
+        newMinutes: Int
+    ): List<Int>? {
+        val otherAdditionals = additionalReminders.filterIndexed { i, _ -> i != index }
+        if (newMinutes in regularReminders || newMinutes in otherAdditionals) return null
+
+        val updated = additionalReminders.toMutableList()
+        if (index == null) updated.add(newMinutes) else updated[index] = newMinutes
+        return updated
+    }
+
     /**
      * Returns [current] with [newMinutes] stored at [index] (or appended when [index] is null), or
      * null if another reminder already has that time. Reminders are stored as a set, so a
      * duplicate would otherwise disappear silently.
      */
     fun applyReminderChange(current: List<Int>, index: Int?, newMinutes: Int): List<Int>? {
-        val others = current.filterIndexed { i, _ -> i != index }
-        if (newMinutes in others) return null
-        val updated = current.toMutableList()
-        if (index == null) updated.add(newMinutes) else updated[index] = newMinutes
-        return updated
+        return applyAdditionalReminderChange(emptyList(), current, index, newMinutes)
     }
 
     fun getSummary(context: Context, minutes: Int): String {

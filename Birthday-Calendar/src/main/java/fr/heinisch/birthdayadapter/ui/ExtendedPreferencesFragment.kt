@@ -439,13 +439,16 @@ internal fun ExtendedPreferencesScreen() {
                             title = reminderTitle,
                             initialMinutes = minutes,
                             onSave = { newMinutes ->
-                                val updated = ReminderPreferenceCompat.applyReminderChange(reminderMinutesList, index, newMinutes)
-                                if (updated == null) {
+                                val result = ReminderPreferenceCompat.applyRegularReminderChange(reminderMinutesList, additionalReminderMinutesList, index, newMinutes)
+                                if (result == null) {
                                     Toast.makeText(context, R.string.reminder_already_exists, Toast.LENGTH_SHORT).show()
                                 } else {
-                                    reminderMinutesList = updated
-                                    val set = updated.map { it.toString() }.toSet()
+                                    reminderMinutesList = result.reminders
+                                    additionalReminderMinutesList = result.additionalReminders
+                                    val set = result.reminders.map { it.toString() }.toSet()
                                     prefs.edit { putStringSet(resources.getString(R.string.pref_reminders_key), set) }
+                                    val additionalSet = result.additionalReminders.map { it.toString() }.toSet()
+                                    prefs.edit { putStringSet(resources.getString(R.string.pref_additional_reminders_key), additionalSet) }
                                 }
                             },
                             onDelete = {
@@ -480,13 +483,16 @@ internal fun ExtendedPreferencesScreen() {
                         title = resources.getString(R.string.add_reminder),
                         initialMinutes = resources.getInteger(R.integer.pref_reminder_time_def),
                         onSave = { newMinutes ->
-                            val updated = ReminderPreferenceCompat.applyReminderChange(reminderMinutesList, null, newMinutes)
-                            if (updated == null) {
+                            val result = ReminderPreferenceCompat.applyRegularReminderChange(reminderMinutesList, additionalReminderMinutesList, null, newMinutes)
+                            if (result == null) {
                                 Toast.makeText(context, R.string.reminder_already_exists, Toast.LENGTH_SHORT).show()
                             } else {
-                                reminderMinutesList = updated
-                                val set = updated.map { it.toString() }.toSet()
+                                reminderMinutesList = result.reminders
+                                additionalReminderMinutesList = result.additionalReminders
+                                val set = result.reminders.map { it.toString() }.toSet()
                                 prefs.edit { putStringSet(resources.getString(R.string.pref_reminders_key), set) }
+                                val additionalSet = result.additionalReminders.map { it.toString() }.toSet()
+                                prefs.edit { putStringSet(resources.getString(R.string.pref_additional_reminders_key), additionalSet) }
                             }
                         },
                         onDelete = null
@@ -525,7 +531,7 @@ internal fun ExtendedPreferencesScreen() {
                             title = reminderTitle,
                             initialMinutes = minutes,
                             onSave = { newMinutes ->
-                                val updated = ReminderPreferenceCompat.applyReminderChange(additionalReminderMinutesList, index, newMinutes)
+                                val updated = ReminderPreferenceCompat.applyAdditionalReminderChange(reminderMinutesList, additionalReminderMinutesList, index, newMinutes)
                                 if (updated == null) {
                                     Toast.makeText(context, R.string.reminder_already_exists, Toast.LENGTH_SHORT).show()
                                 } else {
@@ -566,7 +572,7 @@ internal fun ExtendedPreferencesScreen() {
                         title = resources.getString(R.string.add_reminder),
                         initialMinutes = resources.getInteger(R.integer.pref_additional_reminder_time_def),
                         onSave = { newMinutes ->
-                            val updated = ReminderPreferenceCompat.applyReminderChange(additionalReminderMinutesList, null, newMinutes)
+                            val updated = ReminderPreferenceCompat.applyAdditionalReminderChange(reminderMinutesList, additionalReminderMinutesList, null, newMinutes)
                             if (updated == null) {
                                 Toast.makeText(context, R.string.reminder_already_exists, Toast.LENGTH_SHORT).show()
                             } else {
