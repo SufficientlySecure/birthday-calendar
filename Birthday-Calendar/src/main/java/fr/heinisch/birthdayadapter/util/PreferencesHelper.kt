@@ -41,14 +41,10 @@ object PreferencesHelper {
     }
 
     /**
-     * Get all reminder minutes from preferences as int array
+     * Get stored reminder minutes from preferences without checking full version status
      */
     @JvmStatic
-    fun getAllReminderMinutes(context: Context): IntArray {
-        if (!isFullVersionUnlocked(context)) {
-            // Free version: always has one default reminder for notifications.
-            return intArrayOf(context.resources.getInteger(R.integer.pref_reminder_time_def))
-        }
+    fun getStoredReminderMinutes(context: Context): IntArray {
         return getReminderMinutes(
             context,
             context.getString(R.string.pref_reminders_key),
@@ -57,7 +53,31 @@ object PreferencesHelper {
     }
 
     /**
-     * Get additional reminder minutes for a specific group from preferences as int array
+     * Get stored additional reminder minutes from preferences without checking full version status
+     */
+    @JvmStatic
+    fun getStoredAdditionalReminderMinutes(context: Context): IntArray {
+        return getReminderMinutes(
+            context,
+            context.getString(R.string.pref_additional_reminders_key),
+            context.resources.getInteger(R.integer.pref_additional_reminder_time_def)
+        )
+    }
+
+    /**
+     * Get all reminder minutes from preferences as int array (applied during sync)
+     */
+    @JvmStatic
+    fun getAllReminderMinutes(context: Context): IntArray {
+        if (!isFullVersionUnlocked(context)) {
+            // Free version: always has one default reminder for notifications.
+            return intArrayOf(context.resources.getInteger(R.integer.pref_reminder_time_def))
+        }
+        return getStoredReminderMinutes(context)
+    }
+
+    /**
+     * Get additional reminder minutes for a specific group from preferences as int array (applied during sync)
      */
     @JvmStatic
     fun getAdditionalReminderMinutes(context: Context): IntArray {
@@ -65,11 +85,7 @@ object PreferencesHelper {
             // Early reminders exist only in the full version.
             return intArrayOf()
         }
-        return getReminderMinutes(
-            context,
-            context.getString(R.string.pref_additional_reminders_key),
-            context.resources.getInteger(R.integer.pref_additional_reminder_time_def)
-        )
+        return getStoredAdditionalReminderMinutes(context)
     }
 
     private fun getReminderMinutes(context: Context, prefKey: String, defaultValue: Int): IntArray {

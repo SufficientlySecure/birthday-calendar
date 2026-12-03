@@ -114,4 +114,20 @@ class FullVersionPurchaseSyncTest {
         val activeState = states.firstOrNull { it == WorkInfo.State.ENQUEUED || it == WorkInfo.State.RUNNING }
         assertEquals(WorkInfo.State.ENQUEUED, activeState)
     }
+
+    @Test
+    fun testPurchaseUnlocksAdditionalRemindersInPreferencesHelper() {
+        if (!fr.heinisch.birthdayadapter.BuildConfig.FULL_VERSION) {
+            // Before purchase: getAdditionalReminderMinutes returns empty array in Free flavor
+            VersionHelper.setFullVersionUnlocked(context, false)
+            val beforePurchase = fr.heinisch.birthdayadapter.util.PreferencesHelper.getAdditionalReminderMinutes(context)
+            assertEquals(0, beforePurchase.size)
+        }
+
+        // After purchase: getAdditionalReminderMinutes immediately returns default early reminder
+        VersionHelper.setFullVersionUnlocked(context, true)
+        val afterPurchase = fr.heinisch.birthdayadapter.util.PreferencesHelper.getAdditionalReminderMinutes(context)
+        assertEquals(1, afterPurchase.size)
+        assertEquals(context.resources.getInteger(R.integer.pref_additional_reminder_time_def), afterPurchase[0])
+    }
 }

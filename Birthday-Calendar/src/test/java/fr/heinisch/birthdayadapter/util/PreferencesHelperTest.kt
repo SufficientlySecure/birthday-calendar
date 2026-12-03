@@ -103,6 +103,25 @@ class PreferencesHelperTest {
     }
 
     @Test
+    fun testEarlyReminderPreconfiguredInFreeVersionAndActivatedInFullVersion() {
+        val fullDefault = context.resources.getInteger(R.integer.pref_additional_reminder_time_def)
+
+        // Ensure preferences have default early reminder stored
+        val key = context.getString(R.string.pref_additional_reminders_key)
+        prefs.edit().putStringSet(key, setOf(fullDefault.toString())).commit()
+
+        // 1. In Free version: must return empty array (not executed)
+        VersionHelper.setFullVersionUnlocked(context, false)
+        if (!BuildConfig.FULL_VERSION) {
+            assertArrayEquals(intArrayOf(), PreferencesHelper.getAdditionalReminderMinutes(context))
+        }
+
+        // 2. When Full version is unlocked: configured early reminder becomes active immediately
+        VersionHelper.setFullVersionUnlocked(context, true)
+        assertArrayEquals(intArrayOf(fullDefault), PreferencesHelper.getAdditionalReminderMinutes(context))
+    }
+
+    @Test
     fun testGetLabelDefaultsWhenCustomTitlesDisabled() {
         // Store custom values, but keep pref_title_enable_key disabled
         prefs.edit()

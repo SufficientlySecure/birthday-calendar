@@ -252,10 +252,10 @@ internal fun ExtendedPreferencesScreen() {
 
     // Reminder minutes lists
     var reminderMinutesList by remember {
-        mutableStateOf(PreferencesHelper.getAllReminderMinutes(context).toList())
+        mutableStateOf(PreferencesHelper.getStoredReminderMinutes(context).toList())
     }
     var additionalReminderMinutesList by remember {
-        mutableStateOf(PreferencesHelper.getAdditionalReminderMinutes(context).toList())
+        mutableStateOf(PreferencesHelper.getStoredAdditionalReminderMinutes(context).toList())
     }
 
     // Additional reminders group name
@@ -311,8 +311,8 @@ internal fun ExtendedPreferencesScreen() {
                 resources.getString(R.string.pref_title_enable_key) -> titleEnable = PreferencesHelper.isTitleCustomizationEnabled(context)
                 resources.getString(R.string.pref_jubilee_years_key) -> jubileeYears = PreferencesHelper.getJubileeYears(context) ?: ""
                 resources.getString(R.string.pref_color_key) -> currentColor = PreferencesHelper.getColor(context)
-                resources.getString(R.string.pref_reminders_key) -> reminderMinutesList = PreferencesHelper.getAllReminderMinutes(context).toList()
-                resources.getString(R.string.pref_additional_reminders_key) -> additionalReminderMinutesList = PreferencesHelper.getAdditionalReminderMinutes(context).toList()
+                resources.getString(R.string.pref_reminders_key) -> reminderMinutesList = PreferencesHelper.getStoredReminderMinutes(context).toList()
+                resources.getString(R.string.pref_additional_reminders_key) -> additionalReminderMinutesList = PreferencesHelper.getStoredAdditionalReminderMinutes(context).toList()
                 resources.getString(R.string.pref_reminder_event_types) -> {
                     reminderTypes = sharedPreferences.getStringSet(key, defaultReminderTypes) ?: defaultReminderTypes
                 }

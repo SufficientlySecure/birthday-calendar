@@ -271,6 +271,13 @@ class BaseActivity : AppCompatActivity() {
                 putStringSet(getString(R.string.pref_reminders_key), reminderSet)
             }
         }
+        if (prefs.getStringSet(getString(R.string.pref_additional_reminders_key), null) == null) {
+            val additionalReminderSet = HashSet<String>()
+            additionalReminderSet.add(resources.getInteger(R.integer.pref_additional_reminder_time_def).toString())
+            prefs.edit {
+                putStringSet(getString(R.string.pref_additional_reminders_key), additionalReminderSet)
+            }
+        }
     }
 }
 
