@@ -51,6 +51,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.colorResource
@@ -69,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.text.HtmlCompat
 import androidx.fragment.app.Fragment
 import fr.heinisch.birthdayadapter.R
+import fr.heinisch.birthdayadapter.util.VersionHelper
 
 class HelpFragment : Fragment() {
 
@@ -95,14 +97,16 @@ class HelpFragment : Fragment() {
 
 @Composable
 fun HelpScreen(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isFullVersion: Boolean = VersionHelper.isFullVersionUnlocked(LocalContext.current)
 ) {
     val resources = LocalResources.current
-    val htmlText = remember(resources) {
+    val htmlText = remember(resources, isFullVersion) {
         try {
-            resources.openRawResource(R.raw.help).use { inputStream ->
+            val rawText = resources.openRawResource(R.raw.help).use { inputStream ->
                 inputStream.bufferedReader().use { it.readText() }
             }
+            filterHelpHtml(rawText, isFullVersion)
         } catch (_: Exception) {
             ""
         }
@@ -129,6 +133,20 @@ fun HelpScreen(
                 color = MaterialTheme.colorScheme.onBackground
             )
         }
+    }
+}
+
+internal fun filterHelpHtml(htmlText: String, isFullVersion: Boolean): String {
+    return if (isFullVersion) {
+        htmlText
+            .replace("<div class=\"full-only\">", "")
+            .replace("</div>", "")
+            .replace(" class=\"full-only\"", "")
+    } else {
+        htmlText
+            .replace(Regex("""<div class="full-only">[\s\S]*?</div>"""), "")
+            .replace(Regex("""<p class="full-only">[\s\S]*?</p>"""), "")
+            .replace(Regex("""<h2 class="full-only">[\s\S]*?</h2>"""), "")
     }
 }
 
