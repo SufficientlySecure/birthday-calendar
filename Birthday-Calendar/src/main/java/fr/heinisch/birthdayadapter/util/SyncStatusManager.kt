@@ -27,7 +27,7 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Tracks whether a sync worker is running. Several workers can run at the same time (e.g. a
- * colour change and a sync), so this counts them instead of storing one boolean that the first
+ * color change and a sync), so this counts them instead of storing one boolean that the first
  * finishing worker would reset.
  */
 class SyncStatusManager private constructor() {

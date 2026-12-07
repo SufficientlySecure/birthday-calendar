@@ -23,7 +23,6 @@ package fr.heinisch.birthdayadapter.ui
 
 import android.app.Activity
 import android.content.ContentResolver
-import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
 import android.provider.CalendarContract
@@ -34,6 +33,7 @@ import fr.heinisch.birthdayadapter.R
 import fr.heinisch.birthdayadapter.provider.BirthdayAdapterContract
 import fr.heinisch.birthdayadapter.util.Constants
 import fr.heinisch.birthdayadapter.util.Log
+import androidx.core.net.toUri
 
 class ShowContactActivity : Activity() {
 
@@ -48,7 +48,7 @@ class ShowContactActivity : Activity() {
             val customAppUri = extras.getString(CalendarContract.EXTRA_CUSTOM_APP_URI)
             Log.d(Constants.TAG, "Handling EXTRA_CUSTOM_APP_URI: $customAppUri")
             if (customAppUri != null) {
-                val rawUri = Uri.parse(customAppUri)
+                val rawUri = customAppUri.toUri()
                 uri = if (isContactsUri(rawUri)) {
                     // If it's a contact lookup URI, try to heal it using our logic
                     val lookupKey = lookupKeyOf(rawUri)

@@ -351,7 +351,7 @@ public class BirthdayWorker extends Worker {
 
                     if (eventDate != null) {
                         boolean hasYear = eventDate.hasYear();
-                        int eventYear = hasYear ? eventDate.getBirthYear() : 0;
+                        int eventYear = hasYear ? eventDate.birthYear() : 0;
 
                         int currYear = Calendar.getInstance(TimeZone.getTimeZone("UTC")).get(Calendar.YEAR);
 
@@ -402,7 +402,7 @@ public class BirthdayWorker extends Worker {
                                 // Calculate the exact start time for this specific instance of the event
                                 long dtstart = eventDate.getDtStartForYear(iteratedYear);
 
-                                boolean shouldAddReminder = reminderEventTypes.contains(String.valueOf(eventType));
+                                boolean shouldAddReminder = reminderEventTypes != null && reminderEventTypes.contains(String.valueOf(eventType));
 
                                 Set<Integer> allMinutes = new TreeSet<>();
                                 if (shouldAddReminder) {
@@ -1003,11 +1003,7 @@ public class BirthdayWorker extends Worker {
                 if (key == null) {
                     continue;
                 }
-                String[] names = structuredNames.get(key);
-                if (names == null) {
-                    names = new String[2];
-                    structuredNames.put(key, names);
-                }
+                String[] names = structuredNames.computeIfAbsent(key, k -> new String[2]);
                 // A contact can have several structured names (one per raw contact); keep the first non-empty
                 if (TextUtils.isEmpty(names[0])) {
                     names[0] = cursor.getString(givenNameColumn);
@@ -1152,48 +1148,37 @@ public class BirthdayWorker extends Worker {
     }
 
 
-    public static class ParsedEventDate {
-        private final MonthDay monthDay;
-        private final Integer birthYear;
-
-        public ParsedEventDate(MonthDay monthDay, Integer birthYear) {
-            this.monthDay = monthDay;
-            this.birthYear = (birthYear != null && birthYear >= 1800) ? birthYear : null;
-        }
-
-        public MonthDay getMonthDay() {
-            return monthDay;
-        }
-
-        public Integer getBirthYear() {
-            return birthYear;
-        }
-
-        public boolean hasYear() {
-            return birthYear != null;
-        }
-
-        public Date toDate() {
-            int yearToUse = hasYear() ? birthYear : 1700;
-            LocalDate localDate;
-            if (monthDay.equals(MonthDay.of(2, 29)) && !Year.isLeap(yearToUse)) {
-                localDate = LocalDate.of(yearToUse, 3, 1);
-            } else {
-                localDate = monthDay.atYear(yearToUse);
+    public record ParsedEventDate(MonthDay monthDay, Integer birthYear) {
+            public ParsedEventDate(MonthDay monthDay, Integer birthYear) {
+                this.monthDay = monthDay;
+                this.birthYear = (birthYear != null && birthYear >= 1800) ? birthYear : null;
             }
-            return new Date(localDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli());
-        }
 
-        public long getDtStartForYear(int targetYear) {
-            LocalDate date;
-            if (monthDay.equals(MonthDay.of(2, 29)) && !Year.isLeap(targetYear)) {
-                date = LocalDate.of(targetYear, 3, 1);
-            } else {
-                date = monthDay.atYear(targetYear);
+            public boolean hasYear() {
+                return birthYear != null;
             }
-            return date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli();
+
+            public Date toDate() {
+                int yearToUse = hasYear() ? birthYear : 1700;
+                LocalDate localDate;
+                if (monthDay.equals(MonthDay.of(2, 29)) && !Year.isLeap(yearToUse)) {
+                    localDate = LocalDate.of(yearToUse, 3, 1);
+                } else {
+                    localDate = monthDay.atYear(yearToUse);
+                }
+                return new Date(localDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli());
+            }
+
+            public long getDtStartForYear(int targetYear) {
+                LocalDate date;
+                if (monthDay.equals(MonthDay.of(2, 29)) && !Year.isLeap(targetYear)) {
+                    date = LocalDate.of(targetYear, 3, 1);
+                } else {
+                    date = monthDay.atYear(targetYear);
+                }
+                return date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli();
+            }
         }
-    }
 
     @VisibleForTesting
     ParsedEventDate parseEventDateString(Context context, String eventDateString, String displayName)

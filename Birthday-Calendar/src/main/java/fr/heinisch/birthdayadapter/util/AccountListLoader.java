@@ -121,7 +121,7 @@ public class AccountListLoader extends AsyncTaskLoader<List<AccountListEntry>> {
                     loadAccountDetails(entry, blacklistedGroups);
 
                     if (enabled && blacklistedGroups != null && !blacklistedGroups.isEmpty()) {
-                        entry.setIndeterminate(true);
+                        entry.setIndeterminate();
                     }
 
                     entries.add(entry);

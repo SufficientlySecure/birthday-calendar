@@ -567,11 +567,11 @@ class BirthdayWorkerTest {
         assertNull(parse("12.05.1990x"))
 
         val withTime = parse("1990-05-12T10:00:00Z")!!
-        assertEquals(1990, withTime.birthYear)
-        assertEquals(java.time.MonthDay.of(5, 12), withTime.monthDay)
+        assertEquals(1990, withTime.birthYear())
+        assertEquals(java.time.MonthDay.of(5, 12), withTime.monthDay())
 
         val withSpaceTime = parse("1990-05-12 10:00")!!
-        assertEquals(1990, withSpaceTime.birthYear)
+        assertEquals(1990, withSpaceTime.birthYear())
     }
 
     @Test
@@ -583,8 +583,8 @@ class BirthdayWorkerTest {
 
         val parsed = worker.parseEventDateString(context, "05/12/90", "Test") as BirthdayWorker.ParsedEventDate
         assertTrue(parsed.hasYear())
-        assertEquals(1990, parsed.birthYear)
-        assertEquals(java.time.MonthDay.of(5, 12), parsed.monthDay)
+        assertEquals(1990, parsed.birthYear())
+        assertEquals(java.time.MonthDay.of(5, 12), parsed.monthDay())
     }
 
     @Test

@@ -113,7 +113,6 @@ import fr.heinisch.birthdayadapter.util.PreferencesHelper
 import fr.heinisch.birthdayadapter.util.PurchaseHelperFactory
 import fr.heinisch.birthdayadapter.util.ReviewHelperFactory
 import fr.heinisch.birthdayadapter.util.VersionHelper
-import kotlin.math.abs
 import java.util.regex.Pattern
 
 class ExtendedPreferencesFragment : Fragment() {

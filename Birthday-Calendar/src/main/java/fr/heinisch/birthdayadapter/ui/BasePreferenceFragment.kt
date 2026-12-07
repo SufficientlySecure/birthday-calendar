@@ -290,11 +290,7 @@ internal fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
     }
     var isAutoRevokeWhitelisted by remember {
         mutableStateOf(
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                context.packageManager.isAutoRevokeWhitelisted
-            } else {
-                true
-            }
+            android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R || context.packageManager.isAutoRevokeWhitelisted
         )
     }
 
@@ -343,7 +339,7 @@ internal fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
                 launch(Dispatchers.Main) {
                     hasContactsEvents = hasEvents
                     hasCustomContactsEvents = hasCustom
-                    if (hasCustom == true && !defaultPrefs.getBoolean("dismissed_custom_events_tip", false)) {
+                    if (hasCustom && !defaultPrefs.getBoolean("dismissed_custom_events_tip", false)) {
                         defaultPrefs.edit { putBoolean("dismissed_custom_events_tip", true) }
                         isTipDismissed = true
                     }
