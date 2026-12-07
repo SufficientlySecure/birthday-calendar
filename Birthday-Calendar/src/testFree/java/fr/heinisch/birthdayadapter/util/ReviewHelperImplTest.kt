@@ -16,6 +16,7 @@ class ReviewHelperImplTest {
     @Test
     fun testReviewIsRequestedAtMostOncePerInterval() {
         val now = 1_000_000_000_000L
+        assertEquals(30 * 24 * 60 * 60 * 1000L, ReviewHelperImpl.MIN_INTERVAL_MS)
         assertFalse(ReviewHelperImpl.shouldRequestReview(false, 0L, now))
         assertTrue(ReviewHelperImpl.shouldRequestReview(true, 0L, now))
         assertFalse(ReviewHelperImpl.shouldRequestReview(true, now - 1_000L, now))
@@ -30,6 +31,6 @@ class ReviewHelperImplTest {
         ReviewHelperImpl().maybeShowReviewDialog(activity)
 
         val prefs = activity.getSharedPreferences(ReviewHelperImpl.PREFS_NAME, Context.MODE_PRIVATE)
-        assertEquals(0L, prefs.getLong(ReviewHelperImpl.PREF_LAST_REQUEST, 0L))
+        assertEquals(0L, prefs.getLong(ReviewHelperImpl.PREF_LAST_REVIEW_REQUEST, 0L))
     }
 }
