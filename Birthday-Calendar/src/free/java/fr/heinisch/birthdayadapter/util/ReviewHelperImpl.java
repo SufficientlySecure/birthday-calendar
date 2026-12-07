@@ -1,15 +1,17 @@
 package fr.heinisch.birthdayadapter.util;
 
+import static fr.heinisch.birthdayadapter.util.VersionHelper.isFullVersionUnlocked;
+
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
 
 import androidx.annotation.VisibleForTesting;
 
+import com.google.android.gms.tasks.Task;
 import com.google.android.play.core.review.ReviewInfo;
 import com.google.android.play.core.review.ReviewManager;
 import com.google.android.play.core.review.ReviewManagerFactory;
-import com.google.android.gms.tasks.Task;
 
 import java.util.concurrent.TimeUnit;
 
@@ -32,7 +34,7 @@ public class ReviewHelperImpl implements ReviewHelper {
         }
         SharedPreferences prefs = activity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         long now = System.currentTimeMillis();
-        if (!shouldRequestReview(VersionHelper.isFullVersionUnlocked(activity),
+        if (!shouldRequestReview(isFullVersionUnlocked(activity),
                 prefs.getLong(PREF_LAST_REVIEW_REQUEST, 0L), now)) {
             return;
         }

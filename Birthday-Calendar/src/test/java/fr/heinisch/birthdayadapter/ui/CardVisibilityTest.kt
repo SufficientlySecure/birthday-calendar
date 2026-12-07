@@ -122,7 +122,7 @@ class CardVisibilityTest {
 
     @Test
     fun testCustomEventsInfoCard_notShown_whenUserAlreadyHasCustomEventsInContacts() {
-        // When the user ALREADY uses non-birthday events (anniversary, custom type, etc.) in their contacts,
+        // When the user ALREADY uses custom events (TYPE_CUSTOM with custom label) in their contacts,
         // the "Beyond Birthdays" card is not shown (regardless of Birthday Adapter settings).
         composeTestRule.setContent {
             MaterialTheme {

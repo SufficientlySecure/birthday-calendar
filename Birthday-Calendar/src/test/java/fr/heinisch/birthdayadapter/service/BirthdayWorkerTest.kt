@@ -921,21 +921,30 @@ class BirthdayWorkerTest {
     }
 
     @Test
-    fun testSummarizeContactsEventsDetectsNonBirthdayEvents() {
+    fun testSummarizeContactsEventsDetectsCustomEvents() {
         fakeContactsProvider.rawContacts.add(Triple("1", "a@b.com", "com.google"))
         fakeContactsProvider.events.add(
             FakeContactsProvider.FakeEvent("1", "Alice", "lk_alice", "1990-06-20", ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY, null, "1")
         )
         var summary = BirthdayWorker.summarizeContactsEvents(context)
         assertTrue(summary.hasEvents)
-        assertFalse(summary.hasNonBirthdayEvents)
+        assertFalse(summary.hasCustomEvents)
 
+        // Anniversaries are not custom events with a custom label
         fakeContactsProvider.events.add(
             FakeContactsProvider.FakeEvent("2", "Alice", "lk_alice", "2015-07-10", ContactsContract.CommonDataKinds.Event.TYPE_ANNIVERSARY, null, "1")
         )
         summary = BirthdayWorker.summarizeContactsEvents(context)
         assertTrue(summary.hasEvents)
-        assertTrue(summary.hasNonBirthdayEvents)
+        assertFalse(summary.hasCustomEvents)
+
+        // Custom event with custom label ("Namenstag")
+        fakeContactsProvider.events.add(
+            FakeContactsProvider.FakeEvent("3", "Alice", "lk_alice", "2015-08-15", ContactsContract.CommonDataKinds.Event.TYPE_CUSTOM, "Namenstag", "1")
+        )
+        summary = BirthdayWorker.summarizeContactsEvents(context)
+        assertTrue(summary.hasEvents)
+        assertTrue(summary.hasCustomEvents)
     }
 
     @Test

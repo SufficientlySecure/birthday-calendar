@@ -596,18 +596,17 @@ public class BirthdayWorker extends Worker {
      */
     public static final class ContactEventsSummary {
         public final boolean hasEvents;
-        public final boolean hasNonBirthdayEvents;
+        public final boolean hasCustomEvents;
 
-        ContactEventsSummary(boolean hasEvents, boolean hasNonBirthdayEvents) {
+        ContactEventsSummary(boolean hasEvents, boolean hasCustomEvents) {
             this.hasEvents = hasEvents;
-            this.hasNonBirthdayEvents = hasNonBirthdayEvents;
+            this.hasCustomEvents = hasCustomEvents;
         }
     }
 
     /**
      * Scans the syncable contact events once and reports whether there are any events and whether
-     * any of them is not a birthday. Use this instead of calling {@link #hasContactsEventsToSync}
-     * and {@link #hasCustomContactsEventsToSync} separately, which scans twice.
+     * any of them is a custom event (with a custom label).
      */
     public static ContactEventsSummary summarizeContactsEvents(Context context) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
@@ -618,9 +617,14 @@ public class BirthdayWorker extends Worker {
                 return new ContactEventsSummary(false, false);
             }
             int typeColumn = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Event.TYPE);
+            int labelColumn = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Event.LABEL);
             while (cursor.moveToNext()) {
-                if (cursor.getInt(typeColumn) != ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY) {
-                    return new ContactEventsSummary(true, true);
+                int eventType = cursor.getInt(typeColumn);
+                if (eventType == ContactsContract.CommonDataKinds.Event.TYPE_CUSTOM) {
+                    String label = cursor.getString(labelColumn);
+                    if (!TextUtils.isEmpty(label) && !label.trim().isEmpty()) {
+                        return new ContactEventsSummary(true, true);
+                    }
                 }
             }
             return new ContactEventsSummary(true, false);
@@ -632,10 +636,6 @@ public class BirthdayWorker extends Worker {
 
     public static boolean hasContactsEventsToSync(Context context) {
         return summarizeContactsEvents(context).hasEvents;
-    }
-
-    public static boolean hasCustomContactsEventsToSync(Context context) {
-        return summarizeContactsEvents(context).hasNonBirthdayEvents;
     }
 
     public static Map<String, List<String>> queryRawContactGroupTitles(ContentResolver contentResolver) {

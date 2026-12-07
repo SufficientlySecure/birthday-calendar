@@ -339,7 +339,7 @@ internal fun BasePreferenceScreen(lifecycleOwner: LifecycleOwner) {
                 // One pass over the contacts instead of two full scans
                 val summary = fr.heinisch.birthdayadapter.service.BirthdayWorker.summarizeContactsEvents(context)
                 val hasEvents = summary.hasEvents
-                val hasCustom = summary.hasNonBirthdayEvents
+                val hasCustom = summary.hasCustomEvents
                 launch(Dispatchers.Main) {
                     hasContactsEvents = hasEvents
                     hasCustomContactsEvents = hasCustom
