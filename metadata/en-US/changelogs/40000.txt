@@ -1,0 +1,5 @@
+Material 3 design.
+Hints (e.g., missing dates or unset links).
+Adds an option for unrestricted background usage for reliable syncs.
+Many robustness improvements.
+Updated dependencies and translations.

@@ -1,0 +1,5 @@
+Material-3-Design.
+Hinweise (z. B. fehlende Daten oder nicht eingerichteter App-Link).
+Option für uneingeschränkte Hintergrundnutzung für zuverlässige Syncs.
+Stabilitätsverbesserungen.
+Aktualisierte Bibliotheken und Übersetzungen.

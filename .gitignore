@@ -1,4 +1,5 @@
 HOWTO*
+upload_*.sh
 metadata/**/unused/
 
 #Android specific

@@ -1,3 +1,13 @@
+4.0
+* Modernize user interface with Material 3 design
+* Show hints when no dates are found, only basic birthdays are synced or app-link is not set.
+* Add detection when battery saver restricts background sync
+* Check duplicates between regular and additional reminders
+* Quality improvements with unit tests and modern code architecture
+* Code audit and robustness improvements
+- Improve initial sync status display and setup flow
+- Update translations
+
 3.13.8
 * Add translation: Brazilian Portuguese
 - Ensure calendar account creation when app has been uninstalled and is restored
