@@ -27,7 +27,6 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.NameNotFoundException;
 import android.content.res.Resources;
-import android.content.res.Resources.NotFoundException;
 import android.graphics.drawable.Drawable;
 
 import androidx.annotation.NonNull;
@@ -92,7 +91,7 @@ public class AccountListEntry {
         this.selected = selected;
     }
 
-    public void setIndeterminate(boolean indeterminate) {
+    public void setIndeterminate() {
     }
 
     public int getContactCount() {

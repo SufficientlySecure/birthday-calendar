@@ -22,21 +22,33 @@
 package fr.heinisch.birthdayadapter.provider;
 
 import android.accounts.Account;
+import android.content.ContentProviderOperation;
 import android.content.ContentValues;
+import android.content.OperationApplicationException;
 import android.content.Context;
 import android.database.Cursor;
+import android.os.RemoteException;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
+
+import fr.heinisch.birthdayadapter.util.Constants;
+import fr.heinisch.birthdayadapter.util.Log;
 
 public class ProviderHelper {
 
+    /**
+     * Replaces the stored blacklist. The delete and the inserts run in one transaction, so a
+     * failure cannot leave the table empty.
+     */
     public static void setAccountBlacklist(Context context, HashMap<Account, HashSet<String>> blacklist) {
-        // clear table
-        context.getContentResolver().delete(BirthdayAdapterContract.AccountBlacklist.CONTENT_URI, null, null);
-
+        if (blacklist == null) {
+            // Callers may pass null for "nothing blacklisted"; that clears the table
+            blacklist = new HashMap<>();
+        }
         ArrayList<ContentValues> valuesList = new ArrayList<>();
 
         for (Map.Entry<Account, HashSet<String>> entry : blacklist.entrySet()) {
@@ -65,11 +77,73 @@ public class ProviderHelper {
             }
         }
 
-        ContentValues[] values = new ContentValues[valuesList.size()];
-        valuesList.toArray(values);
+        ArrayList<ContentProviderOperation> operations = new ArrayList<>();
+        operations.add(ContentProviderOperation.newDelete(BirthdayAdapterContract.AccountBlacklist.CONTENT_URI).build());
+        for (ContentValues values : valuesList) {
+            operations.add(ContentProviderOperation.newInsert(BirthdayAdapterContract.AccountBlacklist.CONTENT_URI)
+                    .withValues(values)
+                    .build());
+        }
+        try {
+            context.getContentResolver().applyBatch(BirthdayAdapterContract.CONTENT_AUTHORITY, operations);
+        } catch (RemoteException | OperationApplicationException e) {
+            Log.e(Constants.TAG, "Saving the account blacklist failed", e);
+        }
+    }
 
-        // insert as bulk operation
-        context.getContentResolver().bulkInsert(BirthdayAdapterContract.AccountBlacklist.CONTENT_URI, values);
+    /**
+     * Merges the blacklist edited in the account list into the stored one.
+     * <ul>
+     *     <li>Accounts that are not displayed keep their stored entries.</li>
+     *     <li>If groups were loaded (group filtering enabled), the edited group state replaces the
+     *     stored one for displayed accounts.</li>
+     *     <li>If groups were not loaded, stored group entries are kept and only the
+     *     "whole account disabled" marker ({@code null}) is taken from the edit.</li>
+     * </ul>
+     *
+     * @param stored            blacklist currently stored in the database
+     * @param edited            blacklist built from the displayed accounts (null marker = disabled)
+     * @param displayedAccounts accounts shown in the list
+     * @param groupsLoaded      whether the displayed accounts had their groups loaded
+     */
+    public static HashMap<Account, HashSet<String>> mergeAccountBlacklist(
+            Map<Account, HashSet<String>> stored,
+            Map<Account, HashSet<String>> edited,
+            Set<Account> displayedAccounts,
+            boolean groupsLoaded) {
+        HashMap<Account, HashSet<String>> result = new HashMap<>();
+
+        for (Map.Entry<Account, HashSet<String>> entry : stored.entrySet()) {
+            if (!displayedAccounts.contains(entry.getKey())) {
+                result.put(entry.getKey(), new HashSet<>(entry.getValue()));
+            }
+        }
+
+        for (Account account : displayedAccounts) {
+            HashSet<String> editedGroups = edited.get(account);
+            HashSet<String> merged = new HashSet<>();
+            if (groupsLoaded) {
+                if (editedGroups != null) {
+                    merged.addAll(editedGroups);
+                }
+            } else {
+                HashSet<String> storedGroups = stored.get(account);
+                if (storedGroups != null) {
+                    for (String group : storedGroups) {
+                        if (group != null) {
+                            merged.add(group);
+                        }
+                    }
+                }
+                if (editedGroups != null && editedGroups.contains(null)) {
+                    merged.add(null);
+                }
+            }
+            if (!merged.isEmpty()) {
+                result.put(account, merged);
+            }
+        }
+        return result;
     }
 
     public static HashMap<Account, HashSet<String>> getAccountBlacklist(Context context) {

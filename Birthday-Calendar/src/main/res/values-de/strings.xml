@@ -184,4 +184,24 @@
     <string name="error_no_network">Kein Internet, bitte Verbindung prüfen.</string>
     <string name="error_billing_unavailable">Google Play ist nicht erreichbar, bitte später versuchen.</string>
     <string name="error_acknowledge_failed">Bitte die App neu starten, um den Kauf zu aktivieren.</string>
+    <string name="pref_background_category">Hintergrundnutzung</string>
+    <string name="pref_ignore_battery_optimizations_title">Hintergrundnutzung erlauben</string>
+    <string name="pref_ignore_battery_optimizations_summary">Erlaube der App uneingeschränkte Hintergrundnutzung für regelmäßige Synchronisationen.</string>
+    <string name="card_background_restriction_title">Android schränkt die App aktuell ein</string>
+    <string name="card_auto_revoke_action">App-Einstellungen öffnen</string>
+    <string name="card_link_verification_title">Kontakte aus dem Kalender öffnen</string>
+    <string name="card_link_verification_summary">Um einen Kontakt direkt aus dem Kalendereintrag zu öffnen, erlaube dieser App in den Geräteeinstellungen, Links für androidapp.birthdayadapter.org zu öffnen. Das ist nur eine lokale Verknüpfung – weder du noch deine Daten gehen jemals online.</string>
+    <string name="card_no_contacts_data_title">Keine Geburtstage gefunden</string>
+    <string name="card_no_contacts_data_summary">Diese App speichert Geburtstage nicht selbst, sondern liest sie aus deiner Kontakte-App aus. Trage dort Daten bei deinen Kontakten ein, damit sie in deinem Kalender berücksichtigt werden können.</string>
+    <string name="card_custom_events_title">Mehr als nur Geburtstage</string>
+    <string name="card_custom_events_summary">Du möchtest weitere Daten im Blick behalten? Öffne deine Kontakte-App, füge ein Datum mit einer eigenen Bezeichnung hinzu (z. B. „Geburtstag des Kindes“ oder „Arbeitsjubiläum“), und es wird ebenfalls mit deinem Kalender synchronisiert.</string>
+    <string name="dismiss">Ausblenden</string>
+    <string name="contact_not_found">Kontakt nicht gefunden</string>
+    <string name="no_calendar_app_found">Keine Kalender-App gefunden</string>
+    <string name="no_app_found">Keine App gefunden, um dies zu öffnen</string>
+    <string name="reminder_already_exists">Diese Erinnerung existiert bereits</string>
+    <plurals name="reminder_days_before">
+        <item quantity="one">%d Tag vorher</item>
+        <item quantity="other">%d Tage vorher</item>
+    </plurals>
 </resources>

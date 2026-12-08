@@ -29,6 +29,7 @@ import android.os.Looper;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.VisibleForTesting;
 
 import com.android.billingclient.api.AcknowledgePurchaseParams;
 import com.android.billingclient.api.BillingClient;
@@ -42,6 +43,7 @@ import com.android.billingclient.api.PurchasesUpdatedListener;
 import com.android.billingclient.api.QueryProductDetailsParams;
 import com.android.billingclient.api.QueryPurchasesParams;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -53,12 +55,22 @@ import fr.heinisch.birthdayadapter.R;
 public class PurchaseHelperImpl implements IPurchaseHelper {
 
     private static final String SKU_FULL_VERSION = "full_version";
+    private static volatile String cachedPrice = null;
     private BillingClient billingClient;
     private final AtomicBoolean isBillingClientConnecting = new AtomicBoolean(false);
     private final AtomicBoolean isSilentConnection = new AtomicBoolean(true);
     private final List<Runnable> pendingTasks = new ArrayList<>();
+    private WeakReference<Activity> currentActivityRef = new WeakReference<>(null);
+
+    @VisibleForTesting
+    static final int MAX_ACKNOWLEDGE_ATTEMPTS = 4;
+    private static final long ACKNOWLEDGE_RETRY_BASE_DELAY_MS = 5_000;
+    private final Handler retryHandler = new Handler(Looper.getMainLooper());
 
     private void ensureBillingClient(Context context, boolean silent, Runnable onConnected) {
+        if (context instanceof Activity) {
+            currentActivityRef = new WeakReference<>((Activity) context);
+        }
         boolean alreadyConnected = false;
         synchronized (pendingTasks) {
             if (billingClient != null && billingClient.isReady()) {
@@ -85,13 +97,16 @@ public class PurchaseHelperImpl implements IPurchaseHelper {
             Context appContext = context.getApplicationContext();
 
             PurchasesUpdatedListener listener = (billingResult, purchases) -> {
+                Activity currentActivity = currentActivityRef.get();
+                Context targetContext = (currentActivity != null && !currentActivity.isFinishing() && !currentActivity.isDestroyed())
+                        ? currentActivity : appContext;
                 if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK && purchases != null) {
                     for (Purchase purchase : purchases) {
-                        handlePurchase(appContext, billingClient, purchase, () -> {});
+                        handlePurchase(targetContext, billingClient, purchase, () -> {});
                     }
                 } else if (billingResult.getResponseCode() != BillingClient.BillingResponseCode.USER_CANCELED) {
                     Log.w(Constants.TAG, "Purchases updated with error: " + billingResult.getResponseCode() + " - " + billingResult.getDebugMessage());
-                    showError(appContext, billingResult);
+                    showError(targetContext, billingResult);
                 }
             };
 
@@ -143,6 +158,7 @@ public class PurchaseHelperImpl implements IPurchaseHelper {
     @Override
     public void launchBillingFlow(Activity activity) {
         Log.d(Constants.TAG, "launchBillingFlow called.");
+        currentActivityRef = new WeakReference<>(activity);
         if (!BuildConfig.GOOGLE_PLAY_VERSION) {
             Log.d(Constants.TAG, "Billing flow aborted: GOOGLE_PLAY_VERSION is false.");
             return;
@@ -185,6 +201,12 @@ public class PurchaseHelperImpl implements IPurchaseHelper {
 
     @Override
     public void queryProductDetails(Activity activity, OnPriceFoundCallback callback) {
+        currentActivityRef = new WeakReference<>(activity);
+        if (cachedPrice != null) {
+            Log.d(Constants.TAG, "queryProductDetails: Returning cached price " + cachedPrice);
+            callback.onPriceFound(cachedPrice);
+            return;
+        }
         Log.d(Constants.TAG, "queryProductDetails called.");
         ensureBillingClient(activity, true, () -> {
             QueryProductDetailsParams.Product product = QueryProductDetailsParams.Product.newBuilder()
@@ -202,6 +224,7 @@ public class PurchaseHelperImpl implements IPurchaseHelper {
                             ProductDetails.OneTimePurchaseOfferDetails offerDetails = productDetails.getOneTimePurchaseOfferDetails();
                             if (offerDetails != null) {
                                 String price = offerDetails.getFormattedPrice();
+                                cachedPrice = price;
                                 priceFound = true;
                                 activity.runOnUiThread(() -> {
                                     if (!activity.isFinishing() && !activity.isDestroyed()) {
@@ -252,25 +275,12 @@ public class PurchaseHelperImpl implements IPurchaseHelper {
     private void handlePurchase(Context context, BillingClient billingClient, Purchase purchase, Runnable onFinishedListener) {
         Log.d(Constants.TAG, "handlePurchase: State is " + purchase.getPurchaseState());
         if (purchase.getPurchaseState() == Purchase.PurchaseState.PURCHASED) {
+            unlockFullVersion(context);
             if (!purchase.isAcknowledged()) {
                 Log.d(Constants.TAG, "handlePurchase: Purchase is new. Acknowledging...");
-                AcknowledgePurchaseParams acknowledgePurchaseParams = AcknowledgePurchaseParams.newBuilder()
-                        .setPurchaseToken(purchase.getPurchaseToken())
-                        .build();
-                billingClient.acknowledgePurchase(acknowledgePurchaseParams, billingResult -> {
-                    Log.d(Constants.TAG, "handlePurchase: Acknowledge response: " + billingResult.getResponseCode());
-                    if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK) {
-                        Log.i(Constants.TAG, "handlePurchase: Purchase acknowledged successfully. Unlocking full version.");
-                        unlockFullVersion(context);
-                    } else {
-                        Log.e(Constants.TAG, "handlePurchase: Error acknowledging purchase: " + billingResult.getResponseCode() + " - " + billingResult.getDebugMessage());
-                        showError(context, billingResult, context.getString(R.string.error_acknowledge_failed));
-                    }
-                    onFinishedListener.run();
-                });
+                acknowledgeWithRetry(billingClient, purchase.getPurchaseToken(), 1, onFinishedListener);
             } else {
-                Log.i(Constants.TAG, "handlePurchase: Purchase already acknowledged. Unlocking full version.");
-                unlockFullVersion(context);
+                Log.i(Constants.TAG, "handlePurchase: Purchase already acknowledged.");
                 onFinishedListener.run();
             }
         } else {
@@ -279,26 +289,58 @@ public class PurchaseHelperImpl implements IPurchaseHelper {
         }
     }
 
-    private void showError(Context context, BillingResult billingResult) {
-        showError(context, billingResult, null);
+    /**
+     * Acknowledges a purchase. Google Play refunds purchases that are not acknowledged within
+     * three days, while the app is already unlocked, so failures are retried with backoff. If all
+     * attempts fail, {@link #verifyAndRestorePurchases(Context)} retries on the next app start.
+     */
+    @VisibleForTesting
+    void acknowledgeWithRetry(BillingClient client, String purchaseToken, int attempt, Runnable onFinished) {
+        AcknowledgePurchaseParams params = AcknowledgePurchaseParams.newBuilder()
+                .setPurchaseToken(purchaseToken)
+                .build();
+        client.acknowledgePurchase(params, billingResult -> {
+            int responseCode = billingResult.getResponseCode();
+            Log.d(Constants.TAG, "acknowledgeWithRetry: attempt " + attempt + ", response " + responseCode);
+            if (isAcknowledgeSuccessful(responseCode)) {
+                Log.i(Constants.TAG, "acknowledgeWithRetry: Purchase acknowledged.");
+                onFinished.run();
+            } else if (attempt < MAX_ACKNOWLEDGE_ATTEMPTS) {
+                long delay = ACKNOWLEDGE_RETRY_BASE_DELAY_MS << (attempt - 1);
+                Log.w(Constants.TAG, "acknowledgeWithRetry: failed (" + responseCode + "), retrying in " + delay + " ms");
+                retryHandler.postDelayed(
+                        () -> acknowledgeWithRetry(client, purchaseToken, attempt + 1, onFinished), delay);
+            } else {
+                Log.e(Constants.TAG, "acknowledgeWithRetry: giving up for now (" + responseCode + " - "
+                        + billingResult.getDebugMessage() + "), will retry on next app start");
+                onFinished.run();
+            }
+        });
     }
 
-    private void showError(Context context, BillingResult billingResult, String customMessage) {
-        int responseCode = billingResult.getResponseCode();
-        String message = customMessage;
-        if (message == null) {
-            if (responseCode == BillingClient.BillingResponseCode.NETWORK_ERROR) {
-                message = context.getString(R.string.error_no_network);
-            } else if (responseCode == BillingClient.BillingResponseCode.SERVICE_UNAVAILABLE ||
-                    responseCode == BillingClient.BillingResponseCode.BILLING_UNAVAILABLE) {
-                message = context.getString(R.string.error_billing_unavailable);
-            } else {
-                message = billingResult.getDebugMessage();
-            }
-        }
+    /**
+     * Only OK and ITEM_ALREADY_OWNED mean the purchase is acknowledged. DEVELOPER_ERROR was
+     * treated as success before, which hid real failures.
+     */
+    @VisibleForTesting
+    static boolean isAcknowledgeSuccessful(int responseCode) {
+        return responseCode == BillingClient.BillingResponseCode.OK
+                || responseCode == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED;
+    }
 
-        if (message == null || message.isEmpty()) {
-            message = "Billing Error (Code: " + responseCode + ")";
+    private void showError(Context context, BillingResult billingResult) {
+        int responseCode = billingResult.getResponseCode();
+        Log.e(Constants.TAG, "Billing error - Code: " + responseCode + ", Debug: " + billingResult.getDebugMessage());
+
+        String message;
+        if (responseCode == BillingClient.BillingResponseCode.NETWORK_ERROR) {
+            message = context.getString(R.string.error_no_network);
+        } else if (responseCode == BillingClient.BillingResponseCode.SERVICE_UNAVAILABLE ||
+                responseCode == BillingClient.BillingResponseCode.SERVICE_DISCONNECTED ||
+                responseCode == BillingClient.BillingResponseCode.BILLING_UNAVAILABLE) {
+            message = context.getString(R.string.error_billing_unavailable);
+        } else {
+            return;
         }
 
         final String finalMessage = message;
@@ -313,15 +355,6 @@ public class PurchaseHelperImpl implements IPurchaseHelper {
 
         Log.i(Constants.TAG, "unlockFullVersion: Setting full version to purchased.");
         VersionHelper.setFullVersionUnlocked(context, true);
-
-        if (context instanceof Activity) {
-            Activity activity = (Activity) context;
-            Log.d(Constants.TAG, "unlockFullVersion: Recreating activity to apply changes.");
-            activity.runOnUiThread(() -> {
-                if (!activity.isFinishing() && !activity.isDestroyed()) {
-                    activity.recreate();
-                }
-            });
-        }
+        new AccountHelper(context).triggerFullResync();
     }
 }

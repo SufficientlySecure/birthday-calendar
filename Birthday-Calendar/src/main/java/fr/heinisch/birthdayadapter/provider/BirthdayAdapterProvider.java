@@ -22,8 +22,11 @@
 package fr.heinisch.birthdayadapter.provider;
 
 import android.content.ContentProvider;
+import android.content.ContentProviderOperation;
+import android.content.ContentProviderResult;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.OperationApplicationException;
 import android.content.UriMatcher;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteConstraintException;
@@ -35,6 +38,8 @@ import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+
+import java.util.ArrayList;
 
 import fr.heinisch.birthdayadapter.util.Constants;
 import fr.heinisch.birthdayadapter.util.Log;
@@ -197,9 +202,8 @@ public class BirthdayAdapterProvider extends ContentProvider {
      */
     @Override
     public int update(@NonNull Uri uri, @Nullable ContentValues values, @Nullable String selection, @Nullable String[] selectionArgs) {
-        Log.e(Constants.TAG, "Not supported");
-
-        return -1;
+        // Returning -1 looked like a row count to callers; fail loudly instead
+        throw new UnsupportedOperationException("Update is not supported: " + uri);
     }
 
     /**
@@ -238,6 +242,36 @@ public class BirthdayAdapterProvider extends ContentProvider {
         }
 
         return count;
+    }
+
+    /**
+     * Applies the operations in one database transaction, so they succeed or fail together.
+     */
+    @NonNull
+    @Override
+    public ContentProviderResult[] applyBatch(@NonNull ArrayList<ContentProviderOperation> operations)
+            throws OperationApplicationException {
+        final SQLiteDatabase db = mBirthdayAdapterDatabase.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            ContentProviderResult[] results = super.applyBatch(operations);
+            db.setTransactionSuccessful();
+            return results;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void shutdown() {
+        if (mBirthdayAdapterDatabase != null) {
+            mBirthdayAdapterDatabase.close();
+            mBirthdayAdapterDatabase = null;
+        }
+        super.shutdown();
     }
 
     /**

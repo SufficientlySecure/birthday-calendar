@@ -175,12 +175,6 @@
         android:key="@string/pref_advanced_category_key"
         android:title="@string/pref_advanced_category"
         >
-        <androidx.preference.Preference
-            android:key="@string/pref_disable_permission_monitoring_key"
-            android:title="@string/pref_disable_permission_monitoring_title"
-            android:summary="@string/pref_disable_permission_monitoring_summary"
-            android:visible="false"
-             />
         <androidx.preference.SwitchPreferenceCompat
             android:key="@string/pref_group_filtering_key"
             android:title="@string/pref_group_filtering_title"
