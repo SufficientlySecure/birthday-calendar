@@ -16,6 +16,7 @@ import fr.heinisch.birthdayadapter.util.AccountHelper
 import io.mockk.mockk
 import io.mockk.verify
 import java.util.concurrent.Executors
+import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -29,6 +30,7 @@ import org.robolectric.Shadows.shadowOf
 class AddAccountActivityTest {
 
     private lateinit var context: Context
+    private lateinit var birthdayAdapterProvider: BirthdayAdapterProvider
 
     @Before
     fun setUp() {
@@ -47,10 +49,16 @@ class AddAccountActivityTest {
         } catch (_: IllegalStateException) {
             // Already initialized
         }
-        Robolectric.buildContentProvider(BirthdayAdapterProvider::class.java)
+        birthdayAdapterProvider = Robolectric.buildContentProvider(BirthdayAdapterProvider::class.java)
             .create(BirthdayAdapterContract.CONTENT_AUTHORITY)
+            .get()
         Robolectric.buildContentProvider(TestCalendarProvider::class.java)
             .create(android.provider.CalendarContract.AUTHORITY)
+    }
+
+    @After
+    fun tearDown() {
+        birthdayAdapterProvider.shutdown()
     }
 
     @Test

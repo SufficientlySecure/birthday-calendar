@@ -17,6 +17,7 @@ import java.util.concurrent.Executors
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -28,6 +29,7 @@ class AccountRemovalTest {
 
     private lateinit var context: Context
     private lateinit var accountHelper: AccountHelper
+    private lateinit var birthdayAdapterProvider: BirthdayAdapterProvider
 
     @Before
     fun setUp() {
@@ -46,8 +48,9 @@ class AccountRemovalTest {
         } catch (_: IllegalStateException) {
             // Already initialized
         }
-        Robolectric.buildContentProvider(BirthdayAdapterProvider::class.java)
+        birthdayAdapterProvider = Robolectric.buildContentProvider(BirthdayAdapterProvider::class.java)
             .create(BirthdayAdapterContract.CONTENT_AUTHORITY)
+            .get()
         Robolectric.buildContentProvider(TestCalendarProvider::class.java)
             .create(android.provider.CalendarContract.AUTHORITY)
 
@@ -60,6 +63,11 @@ class AccountRemovalTest {
             .putBoolean(context.getString(R.string.pref_enabled_key), true)
             .commit()
         assertFalse(accountHelper.isAccountActivated())
+    }
+
+    @After
+    fun tearDown() {
+        birthdayAdapterProvider.shutdown()
     }
 
     private fun waitFor(timeoutMs: Long = 3_000, condition: () -> Boolean): Boolean {

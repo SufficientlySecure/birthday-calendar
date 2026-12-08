@@ -8,6 +8,7 @@ import fr.heinisch.birthdayadapter.R
 import fr.heinisch.birthdayadapter.provider.BirthdayAdapterContract
 import fr.heinisch.birthdayadapter.provider.BirthdayAdapterProvider
 import fr.heinisch.birthdayadapter.util.AccountHelper
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -68,6 +69,7 @@ class TestCalendarProvider : android.content.ContentProvider() {
 class OnboardingTest {
 
     private lateinit var context: Context
+    private lateinit var birthdayAdapterProvider: BirthdayAdapterProvider
 
     @Before
     fun setUp() {
@@ -79,10 +81,16 @@ class OnboardingTest {
             Manifest.permission.READ_CALENDAR,
             Manifest.permission.WRITE_CALENDAR
         )
-        Robolectric.buildContentProvider(BirthdayAdapterProvider::class.java)
+        birthdayAdapterProvider = Robolectric.buildContentProvider(BirthdayAdapterProvider::class.java)
             .create(BirthdayAdapterContract.CONTENT_AUTHORITY)
+            .get()
         Robolectric.buildContentProvider(TestCalendarProvider::class.java)
             .create(android.provider.CalendarContract.AUTHORITY)
+    }
+
+    @After
+    fun tearDown() {
+        birthdayAdapterProvider.shutdown()
     }
 
     @Test

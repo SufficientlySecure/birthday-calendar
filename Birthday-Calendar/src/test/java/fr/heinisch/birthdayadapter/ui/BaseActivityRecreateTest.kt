@@ -12,12 +12,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.junit.After
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class BaseActivityRecreateTest {
+
+    private lateinit var birthdayAdapterProvider: BirthdayAdapterProvider
 
     @Before
     fun setUp() {
@@ -31,8 +34,14 @@ class BaseActivityRecreateTest {
         PreferenceManager.getDefaultSharedPreferences(context).edit()
             .putBoolean("has_seen_onboarding", true)
             .commit()
-        Robolectric.buildContentProvider(BirthdayAdapterProvider::class.java)
+        birthdayAdapterProvider = Robolectric.buildContentProvider(BirthdayAdapterProvider::class.java)
             .create(BirthdayAdapterContract.CONTENT_AUTHORITY)
+            .get()
+    }
+
+    @After
+    fun tearDown() {
+        birthdayAdapterProvider.shutdown()
     }
 
     @Test

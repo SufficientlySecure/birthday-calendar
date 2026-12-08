@@ -46,6 +46,20 @@ android {
         workingDir = projectDir
     }
 
+    sourceSets {
+        free {
+            java.srcDirs = ['src/free/java']
+            res.srcDirs = ['src/free/res']
+        }
+        full {
+            java.srcDirs = ['src/full/java']
+            res.srcDirs = ['src/full/res']
+        }
+        testFree {
+            java.srcDirs = ['src/testFree/java']
+        }
+    }
+
     buildTypes {
         debug {
             minifyEnabled = false

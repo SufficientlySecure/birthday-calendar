@@ -18,6 +18,7 @@ import fr.heinisch.birthdayadapter.R
 import fr.heinisch.birthdayadapter.provider.BirthdayAdapterContract
 import fr.heinisch.birthdayadapter.provider.BirthdayAdapterProvider
 import fr.heinisch.birthdayadapter.provider.ProviderHelper
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -97,6 +98,7 @@ class AccountListLoaderTest {
     }
 
     private lateinit var context: Context
+    private lateinit var birthdayAdapterProvider: BirthdayAdapterProvider
     private lateinit var fakeContactsProvider: FakeContactsProvider
 
     @Before
@@ -104,11 +106,17 @@ class AccountListLoaderTest {
         context = ApplicationProvider.getApplicationContext()
         shadowOf(context as Application).grantPermissions(android.Manifest.permission.READ_CONTACTS)
 
-        Robolectric.buildContentProvider(BirthdayAdapterProvider::class.java)
+        birthdayAdapterProvider = Robolectric.buildContentProvider(BirthdayAdapterProvider::class.java)
             .create(BirthdayAdapterContract.CONTENT_AUTHORITY)
+            .get()
         fakeContactsProvider = Robolectric.buildContentProvider(FakeContactsProvider::class.java)
             .create(ContactsContract.AUTHORITY)
             .get()
+    }
+
+    @After
+    fun tearDown() {
+        birthdayAdapterProvider.shutdown()
     }
 
     @Test

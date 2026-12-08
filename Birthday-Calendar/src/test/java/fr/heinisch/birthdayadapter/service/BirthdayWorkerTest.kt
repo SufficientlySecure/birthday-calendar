@@ -33,6 +33,7 @@ import io.mockk.mockk
 import java.util.Calendar
 import java.util.TimeZone
 import java.util.concurrent.Executors
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -278,6 +279,7 @@ class BirthdayWorkerTest {
     }
 
     private lateinit var context: Context
+    private lateinit var birthdayAdapterProvider: BirthdayAdapterProvider
     private lateinit var fakeCalendarProvider: FakeCalendarProvider
     private lateinit var fakeContactsProvider: FakeContactsProvider
 
@@ -294,8 +296,9 @@ class BirthdayWorkerTest {
         context.getSharedPreferences("sync_status_prefs", Context.MODE_PRIVATE).edit().clear().commit()
         VersionHelper.setFullVersionUnlocked(context, false)
 
-        Robolectric.buildContentProvider(BirthdayAdapterProvider::class.java)
+        birthdayAdapterProvider = Robolectric.buildContentProvider(BirthdayAdapterProvider::class.java)
             .create(BirthdayAdapterContract.CONTENT_AUTHORITY)
+            .get()
         fakeCalendarProvider = Robolectric.buildContentProvider(FakeCalendarProvider::class.java)
             .create(CalendarContract.AUTHORITY)
             .get()
@@ -311,6 +314,11 @@ class BirthdayWorkerTest {
         } catch (_: IllegalStateException) {
             // Already initialized
         }
+    }
+
+    @After
+    fun tearDown() {
+        birthdayAdapterProvider.shutdown()
     }
 
     private fun createWorker(action: String?): BirthdayWorker {

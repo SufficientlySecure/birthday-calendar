@@ -263,6 +263,18 @@ public class BirthdayAdapterProvider extends ContentProvider {
     }
 
     /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void shutdown() {
+        if (mBirthdayAdapterDatabase != null) {
+            mBirthdayAdapterDatabase.close();
+            mBirthdayAdapterDatabase = null;
+        }
+        super.shutdown();
+    }
+
+    /**
      * Build default selection statement. If no extra selection is specified only build where clause
      * with rowId
      *

@@ -12,14 +12,12 @@ import androidx.work.WorkerParameters
 import fr.heinisch.birthdayadapter.R
 import fr.heinisch.birthdayadapter.provider.BirthdayAdapterContract
 import fr.heinisch.birthdayadapter.provider.BirthdayAdapterProvider
-import fr.heinisch.birthdayadapter.provider.ProviderHelper
 import fr.heinisch.birthdayadapter.ui.ReminderPreferenceCompat
-import fr.heinisch.birthdayadapter.util.CalendarHelper
-import fr.heinisch.birthdayadapter.util.Constants
 import fr.heinisch.birthdayadapter.util.PreferencesHelper
 import fr.heinisch.birthdayadapter.util.VersionHelper
 import io.mockk.every
 import io.mockk.mockk
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -34,12 +32,20 @@ import org.robolectric.RobolectricTestRunner
 class ReminderTest {
 
     private lateinit var context: Context
+    private lateinit var birthdayAdapterProvider: BirthdayAdapterProvider
 
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
         org.robolectric.Shadows.shadowOf(context as android.app.Application).grantPermissions(android.Manifest.permission.READ_CONTACTS)
-        Robolectric.buildContentProvider(BirthdayAdapterProvider::class.java).create(BirthdayAdapterContract.CONTENT_AUTHORITY)
+        birthdayAdapterProvider = Robolectric.buildContentProvider(BirthdayAdapterProvider::class.java)
+            .create(BirthdayAdapterContract.CONTENT_AUTHORITY)
+            .get()
+    }
+
+    @After
+    fun tearDown() {
+        birthdayAdapterProvider.shutdown()
     }
 
     @Test

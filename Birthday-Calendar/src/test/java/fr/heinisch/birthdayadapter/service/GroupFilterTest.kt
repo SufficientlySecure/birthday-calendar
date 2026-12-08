@@ -16,6 +16,7 @@ import fr.heinisch.birthdayadapter.provider.ProviderHelper
 import fr.heinisch.birthdayadapter.util.Constants
 import io.mockk.every
 import io.mockk.mockk
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -29,12 +30,20 @@ import org.robolectric.RobolectricTestRunner
 class GroupFilterTest {
 
     private lateinit var context: Context
+    private lateinit var birthdayAdapterProvider: BirthdayAdapterProvider
 
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
         org.robolectric.Shadows.shadowOf(context as android.app.Application).grantPermissions(android.Manifest.permission.READ_CONTACTS)
-        Robolectric.buildContentProvider(BirthdayAdapterProvider::class.java).create(BirthdayAdapterContract.CONTENT_AUTHORITY)
+        birthdayAdapterProvider = Robolectric.buildContentProvider(BirthdayAdapterProvider::class.java)
+            .create(BirthdayAdapterContract.CONTENT_AUTHORITY)
+            .get()
+    }
+
+    @After
+    fun tearDown() {
+        birthdayAdapterProvider.shutdown()
     }
 
     @Test

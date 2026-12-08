@@ -19,6 +19,7 @@ import io.mockk.mockk
 import java.util.Calendar
 import java.util.TimeZone
 import java.util.concurrent.Executors
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
@@ -34,6 +35,7 @@ class SyncIntegrationTest {
 
     private lateinit var context: Context
     private lateinit var accountHelper: AccountHelper
+    private lateinit var birthdayAdapterProvider: BirthdayAdapterProvider
 
     @Before
     fun setUp() {
@@ -45,8 +47,9 @@ class SyncIntegrationTest {
             android.Manifest.permission.READ_CALENDAR,
             android.Manifest.permission.WRITE_CALENDAR
         )
-        Robolectric.buildContentProvider(BirthdayAdapterProvider::class.java)
+        birthdayAdapterProvider = Robolectric.buildContentProvider(BirthdayAdapterProvider::class.java)
             .create(BirthdayAdapterContract.CONTENT_AUTHORITY)
+            .get()
         Robolectric.buildContentProvider(fr.heinisch.birthdayadapter.ui.TestCalendarProvider::class.java)
             .create(android.provider.CalendarContract.AUTHORITY)
 
@@ -59,6 +62,11 @@ class SyncIntegrationTest {
             // Already initialized
         }
         accountHelper = AccountHelper(context)
+    }
+
+    @After
+    fun tearDown() {
+        birthdayAdapterProvider.shutdown()
     }
 
     @Test
