@@ -33,6 +33,7 @@ import io.mockk.mockk
 import java.util.Calendar
 import java.util.TimeZone
 import java.util.concurrent.Executors
+import android.os.Build
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -45,6 +46,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class BirthdayWorkerTest {
@@ -995,6 +997,36 @@ class BirthdayWorkerTest {
             .replace("{NAME}", "Alice")
         assertEquals(expectedOtherTitle, fallbackTitle)
         cursor.close()
+    }
+
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.Q])
+    fun testSyncOnAndroid10WithForegroundProgressNotification() {
+        addAccountWithoutSync()
+        fakeContactsProvider.rawContacts.add(Triple("1", "account@test.com", "com.google"))
+        fakeContactsProvider.events.add(
+            FakeContactsProvider.FakeEvent("1", "Alice", "lk_alice", "1990-05-15", ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY, null, "1")
+        )
+
+        val worker = createWorker(BirthdayWorker.ACTION_SYNC)
+
+        // 1. Verify ForegroundInfo is generated for Android 10 with ongoing status progress notification
+        val foregroundInfo = worker.getForegroundInfo()
+        assertNotNull("ForegroundInfo must be present on Android 10", foregroundInfo)
+        assertEquals(3105, foregroundInfo.notificationId)
+        assertNotNull("Notification must be present in ForegroundInfo", foregroundInfo.notification)
+
+        // 2. Verify NotificationChannel was created
+        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+        val channel = notificationManager.getNotificationChannel("birthday_sync_channel")
+        assertNotNull("Sync notification channel must be created on Android 10", channel)
+        assertEquals(context.getString(R.string.notification_channel_name), channel.name)
+
+        // 3. Execute doWork() on Android 10 and verify successful sync completion
+        val result = worker.doWork()
+        assertEquals(ListenableWorker.Result.success(), result)
+        assertTrue("Events should be inserted into calendar on Android 10", fakeCalendarProvider.events.isNotEmpty())
+        assertTrue(fakeCalendarProvider.events[0].second.getAsString(CalendarContract.Events.TITLE).contains("Alice"))
     }
 
     @Test
