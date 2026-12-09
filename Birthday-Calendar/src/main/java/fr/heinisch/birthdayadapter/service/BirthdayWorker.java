@@ -883,9 +883,10 @@ public class BirthdayWorker extends Worker {
         String eventCustomLabel = null;
         if (eventType == ContactsContract.CommonDataKinds.Event.TYPE_CUSTOM) {
             eventCustomLabel = cursor.getString(eventCustomLabelColumn);
-            if (eventCustomLabel == null) {
-                // Fallback to OTHER if custom label is missing
+            if (TextUtils.isEmpty(eventCustomLabel) || eventCustomLabel.trim().isEmpty()) {
+                // Fallback to OTHER if custom label is missing or empty
                 effectiveEventType = ContactsContract.CommonDataKinds.Event.TYPE_OTHER;
+                eventCustomLabel = null;
             }
         }
 
