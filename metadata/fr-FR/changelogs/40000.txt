@@ -1,0 +1,4 @@
+Interface modernisée avec Material 3.
+Conseils intégrés (ex. : absence de dates ou liens agenda-contacts non configurés).
+Ajout d'une option d'utilisation de la batterie sans restriction pour fiabiliser la synchro en arrière-plan.
+Amélioration de la stabilité de l'application, correction de bugs et mise à jour des traductions.

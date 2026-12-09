@@ -13,8 +13,8 @@ android {
     defaultConfig {
         minSdk 28
         targetSdk 37
-        versionCode = 31308
-        versionName = "3.13.8"
+        versionCode = 40000
+        versionName = "4.0"
 
         // Fall back to "unknown" outside a git checkout (e.g. F-Droid source tarballs) or
         // when git is not installed, instead of failing the build.
