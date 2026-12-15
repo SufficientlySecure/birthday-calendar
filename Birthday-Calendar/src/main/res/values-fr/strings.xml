@@ -20,17 +20,17 @@
     <!-- Calendar -->
     <string name="calendar_display_name">Anniversaires</string>
     <!-- About -->
-    <string name="about_version">Version :</string>
+    <string name="about_version">Version :</string>
     <!-- Tabs -->
     <string name="tab_main">Principal</string>
     <string name="tab_preferences">Préférences</string>
-    <string name="tab_accounts">Filtre par compte</string>
+    <string name="tab_accounts">Filtre de compte</string>
     <string name="tab_help">Aide</string>
     <string name="tab_about">À propos de</string>
     <!-- Preferences -->
     <string name="pref_general">Général</string>
     <string name="pref_color">Couleur</string>
-    <string name="pref_force_sync">Synchroniser maintenant !</string>
+    <string name="pref_force_sync">Synchroniser maintenant !</string>
     <string name="pref_reminders">Rappels</string>
     <string name="pref_reminder_time_summary">Choisir l\'heure de ce rappel</string>
     <string-array name="pref_reminder_time_drop_down">
@@ -43,12 +43,12 @@
         <item>10 jours avant</item>
         <item>14 jours avant</item>
     </string-array>
-    <string name="pref_title">Libellés personnalisées</string>
-    <string name="pref_title_enable">Activer les libellés personnalisées</string>
+    <string name="pref_title">Libellés personnalisés</string>
+    <string name="pref_title_enable">Activer les libellés personnalisés</string>
     <string name="pref_title_birthday_without_age">Anniversaire</string>
     <string name="pref_title_birthday_with_age">Anniversaire avec l\'âge</string>
-    <string name="pref_title_anniversary_without_age">Fête</string>
-    <string name="pref_title_anniversary_with_age">Fête avec l\'âge</string>
+    <string name="pref_title_anniversary_without_age">Date d\'anniversaire</string>
+    <string name="pref_title_anniversary_with_age">Date d\'anniversaire avec l\'âge</string>
     <string name="pref_title_other_without_age">Autre évènement</string>
     <string name="pref_title_other_with_age">Autre évènement avec âge</string>
     <string name="pref_title_custom_without_age">Personnalisé</string>
@@ -60,17 +60,17 @@
     <string name="pref_reminder_event_types_birthday">Anniversaires</string>
     <!-- Adapter Screen -->
     <string name="pref_account_header">Paramètres</string>
-    <string name="pref_account_settings">Configurer l\'Adaptateur d\'anniversaires</string>
+    <string name="pref_account_settings">Configurer Birthday Adapter</string>
     <string name="account_list_empty">Aucun compte</string>
     <!--Free Version -->
-    <string name="pref_buy">Acheter la version complète !</string>
+    <string name="pref_buy">Acheter la version complète !</string>
     <string name="pref_buy_full">Ouvrir Google Play pour acheter la version complète…</string>
-    <string name="event_title_birthday_with_age">{NAME} : Anniversaire ({AGE})</string>
-    <string name="event_title_birthday_without_age">{NAME} : Anniversaire</string>
-    <string name="event_title_anniversary_with_age">{NAME} : Anniversaire de mariage ({AGE})</string>
-    <string name="event_title_anniversary_without_age">{NAME} : Anniversaire de mariage</string>
-    <string name="event_title_other_with_age">{NAME} : Autre Évènement ({AGE})</string>
-    <string name="event_title_other_without_age">{NAME} : Autre Évènement</string>
+    <string name="event_title_birthday_with_age">{NAME} : ({AGE}) ème anniversaire</string>
+    <string name="event_title_birthday_without_age">{NAME} : Anniversaire</string>
+    <string name="event_title_anniversary_with_age">{NAME} : ({AGE})éme anniversaire de mariage</string>
+    <string name="event_title_anniversary_without_age">{NAME} : Anniversaire de mariage</string>
+    <string name="event_title_other_with_age">{NAME} : ({AGE})éme autre évènement</string>
+    <string name="event_title_other_without_age">{NAME} : Autre évènement</string>
     <plurals name="contacts_count">
         <item quantity="one">%d contact</item>
         <item quantity="many">%d contacts</item>
@@ -81,8 +81,8 @@
         <item quantity="many">%d anniversaires</item>
         <item quantity="other">%d anniversaires</item>
     </plurals>
-    <string name="event_title_custom_with_age">{NAME} : {LABEL} ({AGE})</string>
-    <string name="event_title_custom_without_age">{NAME} : {LABEL}</string>
+    <string name="event_title_custom_with_age">{NAME} : {LABEL} ({AGE})</string>
+    <string name="event_title_custom_without_age">{NAME} : {LABEL}</string>
     <string name="pref_enable">1. Activer Birthday Adapter</string>
     <string name="pref_enable_summary">Cela crée des évènements d\'agenda à partir des anniversaires de vos contacts.</string>
     <string name="pref_enable_switch">Birthday Adapter</string>
@@ -91,7 +91,7 @@
     <string name="pref_contacts_open">Ouvrir l\'application contacts</string>
     <string name="pref_calendar">3. Anniversaires dans l\'agenda</string>
     <string name="pref_calendar_summary">Activez Birthday Adapter dans les comptes de votre application d\'agenda préférée.</string>
-    <string name="pref_calendar_open">Ouvrir l\'Agenda</string>
+    <string name="pref_calendar_open">Ouvrir l\'application Agenda</string>
     <string name="pref_force_sync_summary">Normalement, vous n\'avez pas besoin de faire cela, car Birthday Adapter se synchronise automatiquement une fois par jour.</string>
     <string name="add_reminder">Ajouter un rappel</string>
     <string name="pref_reminder_time">Rappel</string>
@@ -99,31 +99,31 @@
     <string name="no_reminder_set">Aucun rappel défini</string>
     <string name="remove">Retirer</string>
     <string name="delete_reminder_title">Supprimer le rappel</string>
-    <string name="delete_reminder_message">Voulez-vous vraiment supprimer ce rappel ?</string>
+    <string name="delete_reminder_message">Voulez-vous vraiment supprimer ce rappel ?</string>
     <string name="delete">Supprimer</string>
     <string name="pref_events_with_reminders">Évènements avec rappels</string>
     <string name="invalid_format">Format incorrect</string>
     <string name="invalid_hex_code">Code hexadécimal invalide</string>
-    <string name="pref_title_enable_summary">Personnalisez les titres de l\'agenda, avec des formats distincts selon que l\'année de l\'évènement est connue ou inconnue.</string>
-    <string name="pref_title_summary_without_age">Utilisez {NAME} ou {FIRSTNAME} pour le nom du contact.</string>
-    <string name="pref_title_summary_with_age">Utilisez {NAME} ou {FIRSTNAME} pour le nom du contact, et {AGE} pour l\'âge.</string>
-    <string name="pref_title_summary_custom_without_age">Utilisez {NAME} ou {FIRSTNAME} pour le nom du contact, et {LABEL} pour le libellé personnalisé de cet évènement.</string>
-    <string name="pref_title_summary_custom_with_age">Utilisez {NAME} ou {FIRSTNAME} pour le nom du contact, {LABEL} pour le libellé personnalisé de cet évènement et {AGE} pour l\'âge.</string>
+    <string name="pref_title_enable_summary">Personnaliser les titres de l\'agenda, avec des formats distincts selon que l\'année de l\'évènement est connue ou inconnue.</string>
+    <string name="pref_title_summary_without_age">Entrer {NAME} ou {FIRSTNAME} pour le nom du contact.</string>
+    <string name="pref_title_summary_with_age">Entrer {NAME} ou {FIRSTNAME} pour le nom du contact, et {AGE} pour l\'âge.</string>
+    <string name="pref_title_summary_custom_without_age">Entrer {NAME} ou {FIRSTNAME} pour le nom du contact, et {LABEL} pour le libellé personnalisé de cet évènement.</string>
+    <string name="pref_title_summary_custom_with_age">Entrer {NAME} ou {FIRSTNAME} pour le nom du contact, {LABEL} pour le libellé personnalisé de cet évènement et {AGE} pour l\'âge.</string>
     <string name="pref_sync">4. Synchronisation des changements</string>
-    <string name="pref_sync_summary">Laisse l’appli vérifier les nouveaux anniversaires et mets ton calendrier à jour.</string>
+    <string name="pref_sync_summary">Laisse l’appli vérifier les nouveaux anniversaires et met votre calendrier à jour.</string>
     <string name="no_events_selected">Aucun</string>
     <string name="pref_name_format_title">Format Nom Prénom</string>
     <string name="pref_name_format_summary">Passe l’affichage des noms de « Prénom Nom » à « Nom, Prénom »</string>
     <string name="pref_jubilee_years_title">Anniversaires jubilaires</string>
     <string name="pref_jubilee_years_dialog_message">Saisis les années à mettre en avant (sépare par une virgule).</string>
-    <string name="pref_reminder_event_types_anniversary">Anniversaires de marriage</string>
+    <string name="pref_reminder_event_types_anniversary">Date d\'anniversaires de mariage</string>
     <string name="pref_reminder_event_types_other">Autres événements</string>
     <string name="pref_reminder_event_types_custom">Événements personnalisés</string>
     <string name="pref_disable_permission_monitoring_title">Désactiver la surveillance des autorisations</string>
-    <string name="pref_disable_permission_monitoring_summary">Garde tes autorisations actives même sans ouvrir l\'appli. Indispensable pour une synchronisation en arrière-plan sans coupure.</string>
-    <string name="last_sync">dernière synchronisation : %s</string>
-    <string name="last_sync_never">Dernière synchronisation : jamais</string>
-    <string name="next_sync">Prochaine synchro (fond) : %s</string>
+    <string name="pref_disable_permission_monitoring_summary">Garder les autorisations actives même sans ouvrir l\'appli. Indispensable pour une synchronisation en arrière-plan sans coupure.</string>
+    <string name="last_sync">dernière synchro : %s</string>
+    <string name="last_sync_never">Dernière synchro : jamais</string>
+    <string name="next_sync">Prochaine synchro (fond) : %s</string>
     <string name="notification_channel_name">Synchro anniversaires</string>
     <string name="notification_channel_description">Notifications pour la synchro des anniversaires</string>
     <string name="notification_title">Synchro des anniversaires</string>
@@ -141,36 +141,36 @@
     <string name="account_list_group_button_description">Afficher les groupes du compte</string>
     <string name="account_list_no_group">Pas de groupe</string>
     <string name="pref_buy_full_summary">Profite de toutes les options Premium</string>
-    <string name="buy_premium_for">Passer au Premium : %s</string>
-    <string name="premium_feat_sync_title">Synchronisation automatique en arrière-plan</string>
-    <string name="premium_feat_sync_summary">Garde ton calendrier toujours à jour automatiquement.</string>
+    <string name="buy_premium_for">Passer au Premium : %s</string>
+    <string name="premium_feat_sync_title">Synchronisations régulières en arrière-plan</string>
+    <string name="premium_feat_sync_summary">Garde votre calendrier toujours à jour automatiquement.</string>
     <string name="premium_feat_reminders_title">Rappels personnalisés</string>
     <string name="premium_feat_reminders_summary">Configure plusieurs rappels personnalisés pour chaque événement.</string>
     <string name="premium_feat_titles_title">Titres personnalisés</string>
-    <string name="premium_feat_titles_summary">Choisis comment les titres de tes événements apparaissent dans le calendrier.</string>
+    <string name="premium_feat_titles_summary">Choisissez comment les titres de vos événements apparaissent dans le calendrier.</string>
     <string name="premium_feat_filtering_title">Filtrage par groupes</string>
-    <string name="premium_feat_filtering_summary">Choisis de synchroniser uniquement les groupes de contacts qui t\'intéressent.</string>
+    <string name="premium_feat_filtering_summary">Choisissez de synchroniser uniquement les groupes de contacts qui vous intéressent.</string>
     <string name="premium_feat_jubilee_title">Anniversaires marquants</string>
     <string name="premium_feat_jubilee_summary">Distingue les anniversaires clés, comme les 18 ans ou 50 ans.</string>
     <string name="next">Premiers pas</string>
     <string name="finish">Terminer</string>
     <string name="ignore">Ignorer</string>
     <string name="onboarding_intro_title">Bienvenue sur Birthday Adapter</string>
-    <string name="onboarding_intro_text">Cette application synchronise les anniversaires et autres événements de tes contacts directement dans ton calendrier Android. Contrairement aux autres apps, elle s\'intègre parfaitement à ton calendrier système pour que tu puisses voir toutes tes dates importantes aux côtés de tes autres rendez-vous.</string>
+    <string name="onboarding_intro_text">Cette application ajoute les anniversaires, les fêtes et autres événements de vos contacts à votre calendrier Android. Contrairement à d\'autres applications, elle crée un calendrier dédié au sein de votre système, vous permettant ainsi de consulter toutes les dates importantes de vos contacts en même temps que votre agenda quotidien dans votre application de calendrier préférée.</string>
     <string name="onboarding_contacts_title">Accès aux contacts</string>
-    <string name="onboarding_contacts_text">Pour lire les anniversaires, l\'application a besoin d\'accéder à tes contacts.</string>
+    <string name="onboarding_contacts_text">Pour lire les anniversaires, l\'application a besoin d\'accéder à vos contacts.</string>
     <string name="onboarding_calendar_title">Accès au calendrier</string>
-    <string name="onboarding_calendar_text">Pour créer les événements d\'anniversaire, l\'application a besoin d\'accéder à ton calendrier.</string>
+    <string name="onboarding_calendar_text">Pour créer les événements d\'anniversaire, l\'application a besoin d\'accéder à votre calendrier.</string>
     <string name="onboarding_finish_title">Activer</string>
-    <string name="onboarding_finish_text">Tu dois activer Birthday Adapter dans les paramètres de compte de ton application de calendrier pour voir les anniversaires.</string>
+    <string name="onboarding_finish_text">Vous devez activer Birthday Adapter dans les paramètres de compte de votre application de calendrier pour voir les anniversaires.</string>
     <string name="onboarding_finish_warning_title">Autorisations manquantes</string>
-    <string name="onboarding_finish_warning_text">Certaines autorisations n\'ont pas été accordées. Birthday Adapter ne peut pas être activé. Tu pourras les accorder plus tard en redémarrant l\'application.</string>
+    <string name="onboarding_finish_warning_text">Certaines autorisations n\'ont pas été accordées. Birthday Adapter ne peut pas être activé. Vous pourrez les accorder plus tard en redémarrant l\'application.</string>
     <string name="onboarding_grant_permission">Autoriser l\'accès</string>
     <string name="onboarding_permission_denied">Accès refusé. Certaines fonctionnalités pourraient être limitées.</string>
-    <string name="onboarding_finish_text_google_calendar">Pour voir les anniversaires dans Google Calendar, ouvre le menu et va dans Paramètres. Appuie sur « Gérer les comptes » et assure-toi que « Birthday Adapter » est activé.</string>
-    <string name="onboarding_finish_text_samsung_calendar">Pour voir les anniversaires dans le calendrier Samsung, ouvre le menu, appuie sur « Gérer les calendriers » et assure-toi que « Birthday Adapter » est activé.</string>
-    <string name="onboarding_finish_text_fossify_calendar">Pour voir les anniversaires dans Fossify Calendar, ouvre les paramètres et assure-toi que « activer la synchronisation CalDAV » est coché, puis sélectionne « gérer les calendriers synchronisés » et vérifie que « Birthday Adapter » est activé.</string>
-    <string name="restart_onboarding">Recommencer</string>
+    <string name="onboarding_finish_text_google_calendar">Pour voir les anniversaires dans Google Calendar, ouvrez le menu et allez dans Paramètres. Appuyez sur « Gérer les comptes » et assurez-vous que « Birthday Adapter » est activé.</string>
+    <string name="onboarding_finish_text_samsung_calendar">Pour voir les anniversaires dans le calendrier Samsung, ouvrez le menu, appuyez sur « Gérer les calendriers » et assurez-vous que « Birthday Adapter » est activé.</string>
+    <string name="onboarding_finish_text_fossify_calendar">Pour voir les anniversaires dans Fossify Calendar, ouvrez les paramètres et assurez-vous que « Activer la synchronisation CalDAV » est coché, puis sélectionnez « Gérer les calendriers synchronisés » et vérifiez que « Birthday Adapter » est activé.</string>
+    <string name="restart_onboarding">Redémarrer</string>
     <string name="summary_placeholder_firstname">Marie</string>
     <string name="summary_placeholder_lastname">Dupont</string>
     <string name="summary_placeholder_custom_label">Premier rendez-vous</string>
@@ -181,7 +181,7 @@
     <string name="error_no_network">Hors ligne. Vérifiez votre connexion Internet.</string>
     <string name="error_billing_unavailable">Google Play est indisponible, veuillez réessayer plus tard.</string>
     <string name="error_acknowledge_failed">Veuillez redémarrer l\'application pour activer votre achat.</string>
-    <string name="dismiss">Masquer</string>
+    <string name="dismiss">Rejeter</string>
     <string name="pref_ignore_battery_optimizations_title">Autoriser l\'utilisation en arrière-plan</string>
     <string name="card_background_restriction_title">Android restreint actuellement l\'application</string>
     <string name="card_auto_revoke_action">Paramètres de l\'application</string>
@@ -189,13 +189,15 @@
     <string name="card_no_contacts_data_title">Aucun anniversaire détecté</string>
     <string name="card_custom_events_title">Plus que des anniversaires</string>
     <string name="card_custom_events_summary">Vous souhaitez suivre d\'autres dates importantes ? Ouvrez votre application de contacts, ajoutez une date avec une étiquette personnalisée (par exemple, « Anniversaire de l\'enfant » ou « Anniversaire professionnel ») ; elle sera alors synchronisée avec votre calendrier.</string>
-    <string name="card_link_verification_summary">Pour ouvrir un contact directement depuis son événement dans le calendrier, autorisez cette application à gérer les liens « androidapp.birthdayadapter.org » dans les paramètres de votre appareil. Il s\'agit uniquement d\'un raccourci local : ni vous ni vos données ne sont jamais envoyés en ligne.</string>
+    <string name="card_link_verification_summary">Pour ouvrir un contact directement depuis son événement dans le calendrier, autorisez cette application à gérer les liens « androidapp.birthdayadapter.org » dans les paramètres de votre appareil. Il s\'agit uniquement d\'un raccourci local : jamais ni vous ni vos données ne sont envoyés en ligne.</string>
     <string name="card_no_contacts_data_summary">Cette application ne stocke pas elle-même les dates d\'anniversaire ; elle les récupère depuis votre application Contacts. Ajoutez des dates à vos contacts dans cette application pour qu\'elles puissent être intégrées à votre calendrier.</string>
     <string name="contact_not_found">Contact introuvable</string>
-    <string name="no_app_found">Aucune application trouvée pour ouvrir ceci.</string>
+    <string name="no_app_found">Aucune application trouvée pour ouvrir ceci</string>
     <string name="reminder_already_exists">Ce rappel existe déjà</string>
     <plurals name="reminder_days_before">
         <item quantity="one">%d jour avant</item>
         <item quantity="many">%d jours avant</item>
     </plurals>
+    <string name="pref_ignore_battery_optimizations_summary">Autoriser l\'application à s\'exécuter en arrière-plan pour une synchronisation régulière sans restriction de batterie.</string>
+    <string name="no_calendar_app_found">Aucune application de calendrier trouvée</string>
 </resources>
