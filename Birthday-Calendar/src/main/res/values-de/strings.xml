@@ -87,12 +87,12 @@
     <string name="pref_prefer_dd_slash_mm_summary">Bevorzuge DD/MM/YYYY gegenüber MM/DD/YYYY beim Verarbeiten von Datumsformaten</string>
     <string name="pref_advanced">Erweiterte Einstellungen</string>
     <string name="pref_advanced_summary">Aktiviere die erweiterten Einstellungen</string>
-    <string name="pref_jubilee_enable_title">Besondere Jubiläen hervorheben</string>
-    <string name="pref_jubilee_enable_summary">Fügt bei besonderen Geburtstagen (z. B. 30., 40., 50.) ein Symbol hinzu, um sie im Kalender hervorzuheben.</string>
-    <string name="pref_jubilee_icon_title">Jubiläums-Symbol</string>
-    <string name="pref_jubilee_icon_dialog_message">Wähle oder gib ein Symbol/Emoji für Jubiläen ein.</string>
+    <string name="pref_jubilee_enable_title">Besondere Meilensteine hervorheben</string>
+    <string name="pref_jubilee_enable_summary">Fügt bei besonderen Meilensteinen (z. B. 30., 40., 50. Jahr) ein Symbol hinzu, um sie im Kalender hervorzuheben.</string>
+    <string name="pref_jubilee_icon_title">Meilenstein-Symbol</string>
+    <string name="pref_jubilee_icon_dialog_message">Wähle oder gib ein Symbol/Emoji für besondere Meilensteine ein.</string>
     <string name="pref_jubilee_icon_custom_label">Eigenes Symbol oder Emoji</string>
-    <string name="pref_jubilee_years_title">Jubiläen</string>
+    <string name="pref_jubilee_years_title">Meilensteine</string>
     <string name="pref_jubilee_years_summary">Kommagetrennte Liste von Altersangaben, die hervorgehoben werden sollen.</string>
     <string name="pref_jubilee_years_dialog_message">Gib die hervorzuhebenden Altersangaben mit Kommas getrennt ein.</string>
     <string name="pref_reminder_event_types_birthday">Geburtstage</string>
