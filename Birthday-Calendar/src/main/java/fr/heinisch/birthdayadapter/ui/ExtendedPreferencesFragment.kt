@@ -98,6 +98,7 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.edit
 import androidx.core.net.toUri
@@ -237,6 +238,12 @@ internal fun ExtendedPreferencesScreen() {
     var titleEnable by remember {
         mutableStateOf(PreferencesHelper.isTitleCustomizationEnabled(context))
     }
+    var jubileeEnable by remember {
+        mutableStateOf(PreferencesHelper.isJubileeEnabled(context))
+    }
+    var jubileeIcon by remember {
+        mutableStateOf(PreferencesHelper.getJubileeIcon(context))
+    }
     var jubileeYears by remember {
         mutableStateOf(PreferencesHelper.getJubileeYears(context) ?: "")
     }
@@ -308,6 +315,8 @@ internal fun ExtendedPreferencesScreen() {
                 resources.getString(R.string.pref_group_filtering_key) -> groupFiltering = PreferencesHelper.isGroupFilteringEnabled(context)
                 resources.getString(R.string.pref_name_format_key) -> nameFormat = PreferencesHelper.getUseLastNameFirst(context)
                 resources.getString(R.string.pref_title_enable_key) -> titleEnable = PreferencesHelper.isTitleCustomizationEnabled(context)
+                resources.getString(R.string.pref_jubilee_enable_key) -> jubileeEnable = PreferencesHelper.isJubileeEnabled(context)
+                resources.getString(R.string.pref_jubilee_icon_key) -> jubileeIcon = PreferencesHelper.getJubileeIcon(context)
                 resources.getString(R.string.pref_jubilee_years_key) -> jubileeYears = PreferencesHelper.getJubileeYears(context) ?: ""
                 resources.getString(R.string.pref_color_key) -> currentColor = PreferencesHelper.getColor(context)
                 resources.getString(R.string.pref_reminders_key) -> reminderMinutesList = PreferencesHelper.getStoredReminderMinutes(context).toList()
@@ -631,26 +640,68 @@ internal fun ExtendedPreferencesScreen() {
                         }
                     )
                 }
+                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
             }
 
-            ClickablePreferenceItem(
-                title = stringResource(R.string.pref_jubilee_years_title),
-                summary = jubileeYears,
-                onClick = {
-                    val key = resources.getString(R.string.pref_jubilee_years_key)
-                    activeDialog = DialogConfig.EditText(
-                        title = resources.getString(R.string.pref_jubilee_years_title),
-                        message = resources.getString(R.string.pref_jubilee_years_description),
-                        initialValue = jubileeYears,
-                        validator = { text ->
-                            text.isEmpty() || Pattern.matches("^[1-9][0-9]*(?:\\s*,\\s*[1-9][0-9]*)*$", text.trim())
-                        },
-                        onSave = { newValue ->
-                            prefs.edit { putString(key, newValue) }
-                        }
-                    )
+            SwitchPreferenceItem(
+                title = stringResource(R.string.pref_jubilee_enable_title),
+                summary = stringResource(R.string.pref_jubilee_enable_summary),
+                checked = jubileeEnable,
+                onCheckedChange = { checked ->
+                    jubileeEnable = checked
+                    prefs.edit { putBoolean(resources.getString(R.string.pref_jubilee_enable_key), checked) }
                 }
             )
+
+            if (jubileeEnable) {
+                ClickablePreferenceItem(
+                    title = stringResource(R.string.pref_jubilee_icon_title),
+                    iconCustom = {
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = jubileeIcon,
+                                fontSize = 18.sp
+                            )
+                        }
+                    },
+                    onClick = {
+                        activeDialog = DialogConfig.IconPicker(
+                            initialIcon = jubileeIcon,
+                            onIconSelected = { icon ->
+                                val key = resources.getString(R.string.pref_jubilee_icon_key)
+                                prefs.edit { putString(key, icon) }
+                                jubileeIcon = icon
+                                activeDialog = null
+                            }
+                        )
+                    }
+                )
+
+                ClickablePreferenceItem(
+                    title = stringResource(R.string.pref_jubilee_years_title),
+                    summary = jubileeYears,
+                    onClick = {
+                        val key = resources.getString(R.string.pref_jubilee_years_key)
+                        activeDialog = DialogConfig.EditText(
+                            title = resources.getString(R.string.pref_jubilee_years_title),
+                            message = resources.getString(R.string.pref_jubilee_years_description),
+                            initialValue = jubileeYears,
+                            validator = { text ->
+                                text.isEmpty() || Pattern.matches("^[1-9][0-9]*(?:\\s*,\\s*[1-9][0-9]*)*$", text.trim())
+                            },
+                            onSave = { newValue ->
+                                prefs.edit { putString(key, newValue) }
+                            }
+                        )
+                    }
+                )
+            }
 
             // Advanced Category
             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
@@ -1085,6 +1136,76 @@ internal fun ExtendedPreferencesScreen() {
             )
         }
 
+        is DialogConfig.IconPicker -> {
+            var selectedIcon by remember(dialog) { mutableStateOf(dialog.initialIcon) }
+            val presetIcons = listOf("🎉", "🎂", "🎈", "⭐", "🎁", "👑", "🍾", "🥳", "🕯️", "🥇", "💖", "🌟")
+
+            AlertDialog(
+                onDismissRequest = { activeDialog = null },
+                title = { Text(text = stringResource(R.string.pref_jubilee_icon_title)) },
+                text = {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.pref_jubilee_icon_dialog_message),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(4),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            items(presetIcons) { icon ->
+                                val isSelected = icon == selectedIcon
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .padding(4.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (isSelected) MaterialTheme.colorScheme.primaryContainer
+                                            else MaterialTheme.colorScheme.surfaceVariant
+                                        )
+                                        .clickable {
+                                            selectedIcon = icon
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = icon,
+                                        fontSize = 22.sp
+                                    )
+                                }
+                            }
+                        }
+
+                        OutlinedTextField(
+                            value = selectedIcon,
+                            onValueChange = { selectedIcon = it },
+                            label = { Text(stringResource(R.string.pref_jubilee_icon_custom_label)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            dialog.onIconSelected(selectedIcon)
+                        }
+                    ) {
+                        Text(stringResource(android.R.string.ok))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { activeDialog = null }) {
+                        Text(stringResource(android.R.string.cancel))
+                    }
+                }
+            )
+        }
+
         null -> {}
     }
 }
@@ -1126,6 +1247,11 @@ private sealed class DialogConfig {
     data class HexInput(
         val initialColor: Int,
         val onColorSelected: (Int) -> Unit
+    ) : DialogConfig()
+
+    data class IconPicker(
+        val initialIcon: String,
+        val onIconSelected: (String) -> Unit
     ) : DialogConfig()
 }
 

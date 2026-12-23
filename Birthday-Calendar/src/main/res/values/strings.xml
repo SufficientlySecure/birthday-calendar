@@ -105,7 +105,12 @@
     <string name="pref_prefer_dd_slash_mm_summary">Prefer dd/MM/yyyy to MM/dd/yyyy when parsing date formats</string>
     <string name="pref_name_format_title">Show last name first</string>
     <string name="pref_name_format_summary">Changes the name display from \"Firstname Lastname\" to \"Lastname, Firstname\"</string>
-    <string name="pref_jubilee_years_title">Jubilee Anniversaries</string>
+    <string name="pref_jubilee_enable_summary">Add a marker to highlight milestone dates (e.g., 30th, 40th, 50th), making them easier to spot in your calendar.</string>
+    <string name="pref_jubilee_icon_title">Milestone icon</string>
+    <string name="pref_jubilee_icon_dialog_message">Select or enter an icon/emoji for milestone dates.</string>
+    <string name="pref_jubilee_enable_title">Highlight milestone dates</string>
+    <string name="pref_jubilee_icon_custom_label">Custom icon or emoji</string>
+    <string name="pref_jubilee_years_title">Milestone Dates</string>
     <string name="pref_jubilee_years_description">Events for these ages will be highlighted with a special icon. Enter a comma-separated list of years.</string>
     <string name="pref_reminder_event_types_birthday">Birthdays</string>
     <string name="pref_reminder_event_types_anniversary">Anniversaries</string>

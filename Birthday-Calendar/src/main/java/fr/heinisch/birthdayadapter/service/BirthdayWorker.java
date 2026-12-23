@@ -1088,6 +1088,10 @@ public class BirthdayWorker extends Worker {
     }
 
     private String addJubileeIcon(Context context, String title, int age) {
+        if (!PreferencesHelper.isJubileeEnabled(context)) {
+            return title;
+        }
+
         if (jubileeYears == null) {
             // Always initialize the set to prevent NullPointerException
             jubileeYears = new HashSet<>();
@@ -1104,7 +1108,10 @@ public class BirthdayWorker extends Worker {
         }
 
         if (jubileeYears.contains(age)) {
-            return "\uD83C\uDF89 " + title;
+            String icon = PreferencesHelper.getJubileeIcon(context);
+            if (!TextUtils.isEmpty(icon)) {
+                return icon + " " + title;
+            }
         }
         return title;
     }

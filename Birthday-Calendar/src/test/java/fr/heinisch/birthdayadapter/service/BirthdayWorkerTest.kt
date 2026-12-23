@@ -644,6 +644,7 @@ class BirthdayWorkerTest {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         prefs.edit()
             .putBoolean(context.getString(R.string.pref_title_enable_key), true)
+            .putBoolean(context.getString(R.string.pref_jubilee_enable_key), true)
             .putString(context.getString(R.string.pref_title_birthday_with_age_key), "{FIRSTNAME} ({NAME}) turns {AGE}")
             .putString(context.getString(R.string.pref_title_custom_without_age_key), "{LABEL}: {NAME}")
             .putString(context.getString(R.string.pref_title_other_without_age_key), "Other: {NAME}")

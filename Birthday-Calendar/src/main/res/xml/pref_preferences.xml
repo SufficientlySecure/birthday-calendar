@@ -164,7 +164,24 @@
             android:persistent="true"
             android:title="@string/pref_title_custom_with_age"
              />
+        <androidx.preference.SwitchPreferenceCompat
+            android:defaultValue="@bool/pref_jubilee_enable_def"
+            android:key="@string/pref_jubilee_enable_key"
+            android:persistent="true"
+            android:summary="@string/pref_jubilee_enable_summary"
+            android:title="@string/pref_jubilee_enable_title"
+             />
+        <androidx.preference.EditTextPreference
+            android:defaultValue="@string/pref_jubilee_icon_def"
+            android:dependency="@string/pref_jubilee_enable_key"
+            android:dialogMessage="@string/pref_jubilee_icon_dialog_message"
+            android:dialogTitle="@string/pref_jubilee_icon_title"
+            android:key="@string/pref_jubilee_icon_key"
+            android:persistent="true"
+            android:title="@string/pref_jubilee_icon_title"
+            />
         <androidx.preference.Preference
+            android:dependency="@string/pref_jubilee_enable_key"
             android:key="@string/pref_jubilee_years_key"
             android:persistent="true"
             android:summary="@string/pref_jubilee_years_def"
