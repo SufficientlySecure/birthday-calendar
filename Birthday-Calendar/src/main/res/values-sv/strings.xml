@@ -98,7 +98,7 @@
     <string name="pref_title_summary_with_age">Ange {NAME} eller {FIRSTNAME} för kontaktens namn och {AGE} för åldern.</string>
     <string name="pref_title_summary_custom_without_age">Ange {NAME} eller {FIRSTNAME} för kontaktens namn och {LABEL} för händelsens egna etikett.</string>
     <string name="pref_title_summary_custom_with_age">Ange {NAME} eller {FIRSTNAME} för kontaktens namn, {LABEL} för händelsens egna etikett och {AGE} för åldern.</string>
-    <string name="pref_jubilee_years_title">Jubileumsår</string>
+    <string name="pref_jubilee_years_title">Milstolpsdatum</string>
     <string name="pref_reminder_event_types_anniversary">Jubileer</string>
     <string name="pref_reminder_event_types_other">Andra händelser</string>
     <string name="pref_reminder_event_types_custom">Egna händelser</string>
@@ -195,4 +195,9 @@
         <item quantity="one">%d dag före</item>
         <item quantity="other">%d dagar före</item>
     </plurals>
+    <string name="pref_jubilee_enable_summary">Lägg till en markör för att lyfta fram milstolpar (t.ex. 30, 40 och 50-årsdagar), så att de blir lättare att upptäcka i din kalender.</string>
+    <string name="pref_jubilee_icon_title">Milstolpeikon</string>
+    <string name="pref_jubilee_icon_dialog_message">Välj eller ange en ikon/emoji för milstolpsdatum.</string>
+    <string name="pref_jubilee_enable_title">Markera milstolpsdatum</string>
+    <string name="pref_jubilee_icon_custom_label">Anpassad ikon eller emoji</string>
 </resources>
