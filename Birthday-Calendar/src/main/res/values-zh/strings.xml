@@ -102,7 +102,7 @@
     <string name="pref_title_summary_custom_with_age">插入 {NAME} 或 {FIRSTNAME} 表示联系人姓名，{LABEL} 表示此活动的自定义标签，{AGE} 表示年龄。</string>
     <string name="pref_name_format_title">姓氏在前显示</string>
     <string name="pref_name_format_summary">将姓名显示方式从“名字 姓氏”更改为“姓氏, 名字”</string>
-    <string name="pref_jubilee_years_title">周年纪念日</string>
+    <string name="pref_jubilee_years_title">里程碑日期</string>
     <string name="pref_jubilee_years_dialog_message">输入以英文逗号分隔的周年纪念日列表。</string>
     <string name="pref_reminder_event_types_anniversary">纪念日</string>
     <string name="pref_reminder_event_types_other">其他活动</string>
@@ -166,7 +166,7 @@
     <string name="premium_feat_titles_summary">个性化设置生日和纪念日标题的显示方式。</string>
     <string name="premium_feat_filtering_title">群组筛选</string>
     <string name="premium_feat_filtering_summary">选择仅同步您关心的联系人群组。</string>
-    <string name="premium_feat_jubilee_title">周年纪念日</string>
+    <string name="premium_feat_jubilee_title">里程碑生日</string>
     <string name="premium_feat_jubilee_summary">突出显示特殊场合，例如 18 岁或 50 岁生日。</string>
     <string name="pref_sync">4. 同步更改</string>
     <string name="pref_sync_summary">让应用检查新的生日并更新您的日历。</string>
@@ -197,4 +197,9 @@
         <item quantity="one">%d Tag vorher</item>
         <item quantity="other">%d 天前</item>
     </plurals>
+    <string name="pref_jubilee_enable_summary">添加标记以突出显示里程碑日期（例如，30th、40th、50th），使其在日历中更易于识别。</string>
+    <string name="pref_jubilee_icon_title">里程碑图标</string>
+    <string name="pref_jubilee_icon_dialog_message">为里程碑日期选择或输入图标/表情符号。</string>
+    <string name="pref_jubilee_enable_title">突出显示里程碑日期</string>
+    <string name="pref_jubilee_icon_custom_label">自定义图标或表情符号</string>
 </resources>
