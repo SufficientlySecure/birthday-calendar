@@ -4,134 +4,227 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Terms of Service | Birthday Adapter</title>
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <style>
-      :root {
-        --primary-color: #2e7d32;
-        --primary-dark: #1b5e20;
-        --text-color: #333333;
-        --bg-color: #f4f7f4;
-        --card-bg: #ffffff;
-      }
-
-      body {
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        line-height: 1.6;
-        color: var(--text-color);
-        background-color: var(--bg-color);
-        margin: 0;
-        padding: 0;
-      }
-
-      header {
-        background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
-        color: white;
-        text-align: center;
-        padding: 3rem 1rem;
-      }
-
-      header h1 {
-        margin: 0;
-        font-size: 2.2rem;
-        font-weight: 700;
-      }
-
-      header p {
-        font-size: 1.1rem;
-        opacity: 0.9;
-        margin: 0.5rem 0 0 0;
-      }
-
-      main {
-        max-width: 900px;
-        margin: -2rem auto 3rem auto;
-        padding: 0 1rem;
-      }
-
-      .card {
-        background: var(--card-bg);
-        border-radius: 12px;
-        padding: 2rem;
-        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
-        margin-bottom: 2rem;
-      }
-
-      h2 {
-        color: var(--primary-color);
-        border-bottom: 2px solid #e0e0e0;
-        padding-bottom: 0.5rem;
-        margin-top: 1.5rem;
-      }
-
-      p, li {
-        font-size: 1rem;
-        color: #555555;
-      }
-
-      ul {
-        padding-left: 1.5rem;
-      }
-
-      footer {
-        text-align: center;
-        padding: 2rem 1rem;
-        color: #777777;
-        font-size: 0.9rem;
-      }
-
-      a {
-        color: var(--primary-color);
-        text-decoration: none;
-      }
-
-      a:hover {
-        text-decoration: underline;
-      }
-    </style>
+    <meta
+      name="description"
+      content="Terms of Service for Birthday Adapter, the open-source birthday calendar app for Android."
+    />
+    <meta name="theme-color" content="#f8f5ee" />
+    <link rel="canonical" href="https://androidapp.birthdayadapter.org/terms.html" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="stylesheet" href="assets/css/styles.css" />
+    <script src="assets/js/site.js" defer></script>
   </head>
   <body>
-    <header>
-      <h1>Terms of Service</h1>
-      <p>Birthday Adapter</p>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="index.html" aria-label="Birthday Adapter home">
+          <img src="favicon.svg" width="36" height="36" alt="" />
+          <span>Birthday Adapter</span>
+        </a>
+
+        <nav class="site-nav" aria-label="Primary">
+          <div class="site-nav__links">
+            <a href="index.html#features">Features</a>
+            <a href="index.html#screenshots">Screenshots</a>
+            <a href="index.html#contribute">Contribute</a>
+          </div>
+          <a class="btn btn-primary btn-sm header-cta" href="index.html#download">
+            Get the app
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14m-6-6 6 6-6 6" />
+            </svg>
+          </a>
+        </nav>
+      </div>
     </header>
 
-    <main>
-      <div class="card">
-        <p><strong>Last updated:</strong> November 2025</p>
+    <main id="main" class="subpage">
+      <div class="container">
+        <div class="page-hero page-hero--wide">
+          <p class="eyebrow"><span class="eyebrow__dot"></span>Legal</p>
+          <h1>Terms of Service</h1>
+          <p class="page-lead">The ground rules for using Birthday Adapter.</p>
+        </div>
 
-        <h2>1. Acceptance of Terms</h2>
-        <p>By downloading, installing, or using the <strong>Birthday Adapter</strong> Android application ("App"), you agree to be bound by these Terms of Service. If you do not agree to these terms, please do not use the App.</p>
+        <div class="legal-layout">
+          <nav class="toc" aria-label="On this page">
+            <p class="toc__title">On this page</p>
+            <ol>
+              <li><a href="#acceptance">Acceptance of Terms</a></li>
+              <li><a href="#description">Description of Service</a></li>
+              <li><a href="#subscriptions">Subscriptions &amp; In-App Purchases</a></li>
+              <li><a href="#privacy">User Data and Privacy</a></li>
+              <li><a href="#intellectual-property">Intellectual Property &amp; Open Source</a></li>
+              <li><a href="#liability">Limitation of Liability</a></li>
+              <li><a href="#changes">Changes to Terms</a></li>
+              <li><a href="#contact">Contact Us</a></li>
+            </ol>
+          </nav>
 
-        <h2>2. Description of Service</h2>
-        <p>Birthday Adapter is an Android application that synchronizes birthdays, anniversaries, and custom events from your device contacts into a local calendar account so they appear in your standard calendar app.</p>
+          <article class="legal-card">
+            <p class="legal-meta">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="16" rx="3" />
+                <path d="M16 3v4M8 3v4M3 10h18" />
+              </svg>
+              Last updated: November 2025
+            </p>
 
-        <h2>3. Subscriptions and In-App Purchases</h2>
-        <p>The App may offer premium features, full version unlocks, or subscriptions through Google Play In-App Purchases ("Subscriptions"):</p>
-        <ul>
-          <li><strong>Billing:</strong> Payment will be charged to your Google Play Account at confirmation of purchase or at the end of any applicable free trial period.</li>
-          <li><strong>Renewal:</strong> Subscriptions automatically renew unless canceled at least 24 hours before the end of the current period. Your account will be charged for renewal within 24 hours prior to the end of the current period.</li>
-          <li><strong>Management and Cancellation:</strong> You can manage and cancel your subscriptions by going to your Google Play Account Settings after purchase.</li>
-        </ul>
+            <section id="acceptance">
+              <h2>1. Acceptance of Terms</h2>
+              <p>
+                By downloading, installing, or using the <strong>Birthday Adapter</strong> Android application
+                (&ldquo;App&rdquo;), you agree to be bound by these Terms of Service. If you do not agree to these
+                terms, please do not use the App.
+              </p>
+            </section>
 
-        <h2>4. User Data and Privacy</h2>
-        <p>Your privacy is important to us. Birthday Adapter processes your contacts and calendar data <strong>locally on your device</strong>. The App does not collect, store, or transmit your personal contact or calendar data to any external servers.</p>
+            <section id="description">
+              <h2>2. Description of Service</h2>
+              <p>
+                Birthday Adapter is an Android application that synchronizes birthdays, anniversaries, and custom events
+                from your device contacts into a local calendar account so they appear in your standard calendar app.
+              </p>
+            </section>
 
-        <h2>5. Intellectual Property and Open Source</h2>
-        <p>Birthday Adapter is open-source software licensed under the GNU General Public License v3 (GPLv3). You may inspect, modify, and distribute the source code in accordance with the terms of the GPLv3.</p>
+            <section id="subscriptions">
+              <h2>3. Subscriptions and In-App Purchases</h2>
+              <p>
+                The App may offer premium features, full version unlocks, or subscriptions through Google Play In-App
+                Purchases (&ldquo;Subscriptions&rdquo;):
+              </p>
+              <ul>
+                <li>
+                  <strong>Billing:</strong> Payment will be charged to your Google Play Account at confirmation of
+                  purchase or at the end of any applicable free trial period.
+                </li>
+                <li>
+                  <strong>Renewal:</strong> Subscriptions automatically renew unless canceled at least 24 hours before
+                  the end of the current period. Your account will be charged for renewal within 24 hours prior to the
+                  end of the current period.
+                </li>
+                <li>
+                  <strong>Management and Cancellation:</strong> You can manage and cancel your subscriptions by going
+                  to your Google Play Account Settings after purchase.
+                </li>
+              </ul>
+            </section>
 
-        <h2>6. Limitation of Liability</h2>
-        <p>The App is provided "as is" without warranty of any kind, express or implied. The developers shall not be held liable for any data loss, calendar synchronization issues, or damages arising from the use or inability to use the App.</p>
+            <section id="privacy">
+              <h2>4. User Data and Privacy</h2>
+              <p>
+                Your privacy is important to us. Birthday Adapter processes your contacts and calendar data
+                <strong>locally on your device</strong>. The App does not collect, store, or transmit your personal
+                contact or calendar data to any external servers.
+              </p>
+            </section>
 
-        <h2>7. Changes to Terms</h2>
-        <p>We reserve the right to update or modify these Terms of Service at any time. Continued use of the App following any changes constitutes your acceptance of the revised terms.</p>
+            <section id="intellectual-property">
+              <h2>5. Intellectual Property and Open Source</h2>
+              <p>
+                Birthday Adapter is open-source software licensed under the GNU General Public License v3 (GPLv3). You
+                may inspect, modify, and distribute the source code in accordance with the terms of the GPLv3.
+              </p>
+            </section>
 
-        <h2>8. Contact Us</h2>
-        <p>If you have any questions regarding these Terms of Service, please contact us via our <a href="https://birthdayadapter.org">contact information</a>.</p>
+            <section id="liability">
+              <h2>6. Limitation of Liability</h2>
+              <p>
+                The App is provided &ldquo;as is&rdquo; without warranty of any kind, express or implied. The
+                developers shall not be held liable for any data loss, calendar synchronization issues, or damages
+                arising from the use or inability to use the App.
+              </p>
+            </section>
+
+            <section id="changes">
+              <h2>7. Changes to Terms</h2>
+              <p>
+                We reserve the right to update or modify these Terms of Service at any time. Continued use of the App
+                following any changes constitutes your acceptance of the revised terms.
+              </p>
+            </section>
+
+            <section id="contact">
+              <h2>8. Contact Us</h2>
+              <p>
+                If you have any questions regarding these Terms of Service, please contact us via our
+                <a href="https://birthdayadapter.org">contact information</a>.
+              </p>
+            </section>
+          </article>
+        </div>
       </div>
     </main>
 
-    <footer>
-      <p>&copy; 2025-2026 Matthias Heinisch. All rights reserved.</p>
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <a class="brand" href="index.html" aria-label="Birthday Adapter home">
+              <img src="favicon.svg" width="36" height="36" alt="" />
+              <span>Birthday Adapter</span>
+            </a>
+            <p>Birthdays, anniversaries, and custom dates from your contacts — right in your Android calendar.</p>
+            <span class="footer-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m8 9-4 3 4 3M16 9l4 3-4 3M13.5 6l-3 12" />
+              </svg>
+              Open source · GPLv3
+            </span>
+          </div>
+
+          <div class="footer-col">
+            <h2>Explore</h2>
+            <ul>
+              <li><a href="index.html#features">Features</a></li>
+              <li><a href="index.html#screenshots">Screenshots</a></li>
+              <li><a href="index.html#contribute">Contribute</a></li>
+              <li><a href="contact/index.html">Contact link help</a></li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h2>Get the app</h2>
+            <ul>
+              <li><a href="https://f-droid.org/packages/org.birthdayadapter/" target="_blank" rel="noopener">F-Droid</a></li>
+              <li>
+                <a href="https://play.google.com/store/apps/details?id=fr.heinisch.birthdayadapter" target="_blank" rel="noopener">Google Play</a>
+              </li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h2>Legal</h2>
+            <ul>
+              <li><a href="terms.html">Terms of Service</a></li>
+              <li><a href="mailto:info@birthdayadapter.org">Email us</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <details class="footer-legal">
+          <summary>Legal information according to § 5 TMG / § 18 MStV</summary>
+          <div class="footer-legal__content">
+            <div>
+              <p><strong>Impressum</strong></p>
+              <p>Matthias Heinisch</p>
+              <p>Keplerstraße 9</p>
+              <p>22765 Hamburg, Germany</p>
+            </div>
+            <div>
+              <p><strong>Contact</strong></p>
+              <p>Email: <a href="mailto:info@birthdayadapter.org">info@birthdayadapter.org</a></p>
+            </div>
+          </div>
+        </details>
+
+        <div class="footer-bottom">
+          <p>&copy; 2026 Matthias Heinisch. All rights reserved.</p>
+          <p>Hosted on GitHub Pages · <a href="terms.html">Terms</a> · <a href="contact/index.html">Link help</a></p>
+        </div>
+      </div>
     </footer>
   </body>
 </html>

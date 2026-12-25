@@ -3,566 +3,822 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Birthday Adapter | Android App</title>
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <style>
-      :root {
-        --primary-color: #2e7d32; /* Clean Android/F-Droid Green */
-        --primary-dark: #1b5e20;
-        --text-color: #333333;
-        --bg-color: #f4f7f4;
-        --card-bg: #ffffff;
-      }
+    <title>Birthday Adapter | Birthdays, right in your calendar</title>
+    <meta
+      name="description"
+      content="Birthday Adapter brings birthdays, anniversaries, and custom dates from your Android contacts into a dedicated calendar — right alongside your daily schedule."
+    />
+    <meta name="theme-color" content="#f8f5ee" />
+    <link rel="canonical" href="https://androidapp.birthdayadapter.org/" />
 
-      body {
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        line-height: 1.6;
-        color: var(--text-color);
-        background-color: var(--bg-color);
-        margin: 0;
-        padding: 0;
-      }
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Birthday Adapter" />
+    <meta property="og:title" content="Birthday Adapter | Birthdays, right in your calendar" />
+    <meta
+      property="og:description"
+      content="Birthdays, anniversaries, and custom dates from your contacts — synced into a dedicated calendar on Android. Open source, private, and offline."
+    />
+    <meta property="og:url" content="https://androidapp.birthdayadapter.org/" />
+    <meta property="og:image" content="https://androidapp.birthdayadapter.org/assets/img/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
 
-      header {
-        background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
-        color: white;
-        text-align: center;
-        padding: 4rem 1rem;
-      }
-
-      header h1 {
-        margin: 0;
-        font-size: 2.5rem;
-        font-weight: 700;
-      }
-
-      header p {
-        font-size: 1.2rem;
-        opacity: 0.9;
-        margin: 0.5rem 0 0 0;
-      }
-
-      main {
-        max-width: 900px;
-        margin: -2rem auto 3rem auto;
-        padding: 0 1rem;
-      }
-
-      .card {
-        background: var(--card-bg);
-        border-radius: 12px;
-        padding: 2rem;
-        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
-        margin-bottom: 2rem;
-      }
-
-      h2 {
-        color: var(--primary-color);
-        border-bottom: 2px solid #e8f5e9;
-        padding-bottom: 0.5rem;
-        margin-top: 0;
-      }
-
-      .features-list {
-        list-style-type: none;
-        padding: 0;
-      }
-
-      .features-list li {
-        position: relative;
-        padding-left: 1.8rem;
-        margin-bottom: 1.2rem;
-      }
-
-      .features-list li::before {
-        content: "✓";
-        position: absolute;
-        left: 0;
-        color: var(--primary-color);
-        font-weight: bold;
-        font-size: 1.1rem;
-      }
-
-      /* Link List Styles */
-      .link-list {
-        list-style-type: none;
-        padding: 0;
-        margin: 0;
-      }
-
-      .link-list li {
-        margin-bottom: 1rem;
-        font-size: 1.05rem;
-      }
-
-      .link-list a {
-        color: var(--primary-color);
-        text-decoration: none;
-        font-weight: 600;
-        transition: color 0.2s;
-      }
-
-      .link-list a:hover {
-        color: var(--primary-dark);
-        text-decoration: underline;
-      }
-
-      /* Screenshot Gallery */
-      .screenshot-gallery {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 15px;
-        justify-content: center;
-        padding: 10px 0;
-      }
-
-      .screenshot-gallery img {
-        height: 380px;
-        max-width: 100%;
-        width: auto;
-        border-radius: 8px;
-        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
-        cursor: pointer;
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
-      }
-
-      .screenshot-gallery img:hover {
-        transform: scale(1.02);
-        box-shadow: 0 6px 15px rgba(0, 0, 0, 0.12);
-      }
-
-      /* Pure CSS/JS Lightbox Styles */
-      .lightbox-overlay {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background-color: rgba(0, 0, 0, 0.85);
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        z-index: 1000;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.3s ease;
-      }
-
-      .lightbox-overlay.active {
-        opacity: 1;
-        pointer-events: auto;
-      }
-
-      .lightbox-content {
-        max-width: 85%;
-        max-height: 85%;
-        border-radius: 8px;
-        box-shadow: 0 4px 25px rgba(0, 0, 0, 0.5);
-        transform: scale(0.95);
-        transition: transform 0.3s ease;
-        user-select: none;
-      }
-
-      .lightbox-overlay.active .lightbox-content {
-        transform: scale(1);
-      }
-
-      .lightbox-close {
-        position: absolute;
-        top: 20px;
-        right: 25px;
-        color: #ffffff;
-        font-size: 40px;
-        font-weight: 300;
-        cursor: pointer;
-        user-select: none;
-        transition: color 0.2s;
-        line-height: 1;
-        z-index: 1010;
-      }
-
-      .lightbox-close:hover {
-        color: #dddddd;
-      }
-
-      /* Navigation Nav-Buttons */
-      .lightbox-nav {
-        position: absolute;
-        top: 50%;
-        transform: translateY(-50%);
-        color: #ffffff;
-        font-size: 60px;
-        font-weight: 300;
-        cursor: pointer;
-        user-select: none;
-        padding: 0 20px;
-        transition: color 0.2s, opacity 0.2s;
-        z-index: 1010;
-        line-height: 1;
-      }
-
-      .lightbox-nav:hover {
-        color: #dddddd;
-      }
-
-      .lightbox-nav.prev {
-        left: 10px;
-      }
-
-      .lightbox-nav.next {
-        right: 10px;
-      }
-
-      /* Hide arrows when there's no item left/right */
-      .lightbox-nav.disabled {
-        opacity: 0;
-        pointer-events: none;
-      }
-
-      /* Badge/Image Buttons Grid */
-      .badge-container {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px;
-        justify-content: center;
-        align-items: center;
-        margin: 1rem 0;
-      }
-
-      .badge-link {
-        transition:
-          transform 0.2s,
-          filter 0.2s;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-      }
-
-      .badge-fdroid img {
-        height: 80px;
-        object-fit: contain;
-      }
-
-      .badge-playstore img {
-        height: 80px;
-        margin: -11px 0;
-        object-fit: contain;
-      }
-
-      .badge-link:hover {
-        transform: scale(1.04);
-        filter: brightness(1.05);
-      }
-
-      footer {
-        text-align: center;
-        padding: 2rem;
-        font-size: 0.9rem;
-        color: #666;
-      }
-
-      /* Impressum Styles */
-      .legal-notice-details {
-        max-width: 400px;
-        margin: 1.5rem auto 0 auto;
-        font-size: 0.85rem;
-        color: #666666;
-        text-align: left;
-      }
-
-      .legal-notice-details summary {
-        cursor: pointer;
-        font-weight: 600;
-        color: var(--primary-color);
-        text-align: center;
-        list-style: none;
-      }
-
-      .legal-notice-details summary:hover {
-        color: var(--primary-dark);
-        text-decoration: underline;
-      }
-
-      .legal-notice-details summary::before {
-        content: "→ ";
-        font-size: 0.75rem;
-        display: inline-block;
-        transition: transform 0.2s;
-      }
-
-      .legal-notice-details[open] summary::before {
-        transform: rotate(90deg);
-      }
-
-      .legal-content {
-        margin-top: 1rem;
-        padding-left: 1rem;
-        border-left: 2px solid #e8f5e9;
-      }
-
-      .legal-content p {
-        margin: 0.3rem 0;
-      }
-    </style>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="stylesheet" href="assets/css/styles.css" />
     <link rel="intent-filter" href="https://androidapp.birthdayadapter.org/.well-known/assetlinks.json" />
+    <script src="assets/js/site.js" defer></script>
   </head>
   <body>
-    <header>
-      <h1>Birthday Adapter</h1>
-      <p>Integrate birthdays, anniversaries, and other events from your contacts into your Android calendar</p>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="index.html" aria-label="Birthday Adapter home">
+          <img src="favicon.svg" width="36" height="36" alt="" />
+          <span>Birthday Adapter</span>
+        </a>
+
+        <nav class="site-nav" aria-label="Primary">
+          <div class="site-nav__links">
+            <a href="#features">Features</a>
+            <a href="#screenshots">Screenshots</a>
+            <a href="#contribute">Contribute</a>
+          </div>
+          <a class="btn btn-primary btn-sm header-cta" href="#download">
+            Get the app
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14m-6-6 6 6-6 6" />
+            </svg>
+          </a>
+        </nav>
+      </div>
     </header>
 
-    <main>
-      <div class="card">
-        <h2>About the App</h2>
-        <p>
-          <strong>Birthday Adapter</strong> brings birthdays, anniversaries, and other events from your contacts
-          to your Android calendars. Unlike other apps, it creates a dedicated calendar within your system, so you
-          can view all your contact dates alongside your daily schedule in your favorite calendar app.
-        </p>
+    <main id="main">
+      <!-- Hero -->
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow"><span class="eyebrow__dot"></span>Open source · Offline · No sign-up</p>
+            <h1 id="hero-title">
+              Never manage<br />
+              birthdays<br />
+              <span class="hero-h1__accent">separately</span> again.
+            </h1>
+            <p class="hero-lead">
+              Install Birthday Adapter and let your contacts keep your calendar up to date — no separate birthday
+              lists to maintain. Private, offline, and automatic.
+            </p>
 
-        <div class="badge-container">
-          <a
-            href="https://f-droid.org/packages/org.birthdayadapter/"
-            target="_blank"
-            rel="noopener"
-            class="badge-link badge-fdroid"
-          >
-            <img src="https://f-droid.org/badge/get-it-on.png" height="80" alt="Get it on F-Droid" />
-          </a>
+            <div class="store-buttons">
+              <a
+                class="store-btn store-btn--paper"
+                href="https://f-droid.org/packages/org.birthdayadapter/"
+                target="_blank"
+                rel="noopener"
+              >
+                <span class="store-btn__icon" aria-hidden="true">
+                  <img src="assets/img/fdroid-logo.png" width="32" height="32" alt="" />
+                </span>
+                <span class="store-btn__text">
+                  <span class="store-btn__eyebrow">Get it on</span>
+                  <span class="store-btn__name">F-Droid</span>
+                </span>
+              </a>
 
-          <a
-            href="https://play.google.com/store/apps/details?id=fr.heinisch.birthdayadapter"
-            target="_blank"
-            rel="noopener"
-            class="badge-link badge-playstore"
-          >
-            <img
-              src="https://github.com/SufficientlySecure/birthday-calendar/blob/main/metadata/en-US/images/GetItGooglePlay.png?raw=true"
-              alt="Get it on Google Play"
-              height="80"
-            />
-          </a>
+              <a
+                class="store-btn store-btn--paper"
+                href="https://play.google.com/store/apps/details?id=fr.heinisch.birthdayadapter"
+                target="_blank"
+                rel="noopener"
+              >
+                <span class="store-btn__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M3.6 2.5c-.4.3-.6.8-.6 1.5v16c0 .7.2 1.2.6 1.5l9-9.5-9-9.5Z" />
+                    <path fill="#34A853" d="M3.6 2.5c.4-.3 1-.2 1.6.2l10.3 5.9-2.4 2.9-9.5-9Z" />
+                    <path fill="#FBBC04" d="M3.6 21.5c.4.3 1 .2 1.6-.2l10.3-5.9-2.4-2.9-9.5 9Z" />
+                    <path fill="#EA4335" d="m15.5 8.6 3.4 1.9c1 .6 1 2.4 0 3l-3.4 1.9-2.6-3.4 2.6-3.4Z" />
+                  </svg>
+                </span>
+                <span class="store-btn__text">
+                  <span class="store-btn__eyebrow">Get it on</span>
+                  <span class="store-btn__name">Google Play</span>
+                </span>
+              </a>
+            </div>
+
+            <ul class="trust-list" aria-label="App highlights">
+              <li>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="m8.4 12.1 2.4 2.4 4.8-5" />
+                </svg>
+                Works 100% offline
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="m8.4 12.1 2.4 2.4 4.8-5" />
+                </svg>
+                GPLv3 open source
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="m8.4 12.1 2.4 2.4 4.8-5" />
+                </svg>
+                Free on F-Droid
+              </li>
+            </ul>
+          </div>
+
+          <div class="hero-stage">
+            <div class="hero-stage__glow" aria-hidden="true"></div>
+            <div class="hero-stage__ring" aria-hidden="true"></div>
+            <div class="hero-stage__dots" aria-hidden="true"></div>
+
+            <figure class="hero-shot hero-shot--left">
+              <img
+                src="https://raw.githubusercontent.com/SufficientlySecure/birthday-calendar/main/metadata/en-US/images/phoneScreenshots/01.png"
+                width="652"
+                height="1382"
+                alt="Birthday Adapter setup screen with steps to enable the app"
+                fetchpriority="high"
+              />
+            </figure>
+            <figure class="hero-shot hero-shot--center">
+              <img
+                src="https://raw.githubusercontent.com/SufficientlySecure/birthday-calendar/main/metadata/en-US/images/phoneScreenshots/03.png"
+                width="652"
+                height="1382"
+                alt="Birthday Adapter events shown in three different Android calendar apps"
+                fetchpriority="high"
+              />
+            </figure>
+            <figure class="hero-shot hero-shot--right">
+              <img
+                src="https://raw.githubusercontent.com/SufficientlySecure/birthday-calendar/main/metadata/en-US/images/phoneScreenshots/04.png"
+                width="652"
+                height="1382"
+                alt="Birthday Adapter filters birthdays and events by account and contact group"
+              />
+            </figure>
+
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div class="card">
-        <h2>Features</h2>
-        <ul class="features-list">
-          <li>
-            <strong>Address Book Based:</strong> Store birthdays directly in your contacts - no manual lists to maintain
-            or duplicate entries to manage.
-          </li>
-          <li><strong>Filtering:</strong> Choose which accounts or contact groups you want to see in your calendar.</li>
-          <li>
-            <strong>Integration:</strong> See your contacts' birthdays directly in your favorite calendar app, organized
-            in a separate calendar that you can show, hide, or view alongside your daily schedule whenever you want.
-          </li>
-          <li>
-            <strong>Age Display:</strong> With the age automatically being added to every event, you always know which
-            milestone is ahead.
-          </li>
-          <li>
-            <strong>Beyond Birthdays:</strong> Sync any custom-labeled date from your address book - perfect for keeping
-            track of your contacts' anniversaries or their children’s and partners' birthdays.
-          </li>
-          <li><strong>Reminders:</strong> Set as many reminders as you need for your events.</li>
-          <li><strong>Jubilee Markers:</strong> Spot major milestones and big anniversaries.</li>
-          <li>
-            <strong>Customization:</strong> Tailor event titles to your liking and choose which event types should trigger
-            a notification.
-          </li>
-          <li>
-            <strong>Personalization:</strong> Use the color picker to style your birthday calendar to match your
-            personal preference.
-          </li>
-          <li><strong>Background Sync:</strong> Your calendar stays in sync with regular updates in the background.</li>
-        </ul>
-      </div>
+      <!-- Features -->
+      <section class="section features" id="features" aria-labelledby="features-title">
+        <div class="container">
+          <div class="section-head">
+            <p class="eyebrow"><span class="eyebrow__dot"></span>Why Birthday Adapter</p>
+            <h2 class="section-title" id="features-title">Thoughtful details. Zero busywork.</h2>
+            <p class="section-lead">
+              Set it up once and let your address book do the remembering. Birthday Adapter fits into the calendar you
+              already use — and stays out of your way.
+            </p>
+          </div>
 
-      <div class="card">
-        <h2>Screenshots</h2>
-        <div class="screenshot-gallery">
-          <img
-            src="https://github.com/SufficientlySecure/birthday-calendar/blob/main/metadata/en-US/images/phoneScreenshots/01.png?raw=true"
-            alt="App Setup Screenshot"
-          />
-          <img
-            src="https://github.com/SufficientlySecure/birthday-calendar/blob/main/metadata/en-US/images/phoneScreenshots/02.png?raw=true"
-            alt="Event Preview Screenshot"
-          />
-          <img
-            src="https://github.com/SufficientlySecure/birthday-calendar/blob/main/metadata/en-US/images/phoneScreenshots/03.png?raw=true"
-            alt="Calendar View Screenshot"
-          />
-          <img
-            src="https://github.com/SufficientlySecure/birthday-calendar/blob/main/metadata/en-US/images/phoneScreenshots/04.png?raw=true"
-            alt="Filter Screenshot"
-          />
-          <img
-            src="https://github.com/SufficientlySecure/birthday-calendar/blob/main/metadata/en-US/images/phoneScreenshots/05.png?raw=true"
-            alt="Reminders Screenshot"
-          />
-          <img
-            src="https://github.com/SufficientlySecure/birthday-calendar/blob/main/metadata/en-US/images/phoneScreenshots/06.png?raw=true"
-            alt="Custom Label Screenshot"
-          />
-          <img
-            src="https://github.com/SufficientlySecure/birthday-calendar/blob/main/metadata/en-US/images/phoneScreenshots/07.png?raw=true"
-            alt="Jubilee Marker Screenshot"
-          />
-          <img
-            src="https://github.com/SufficientlySecure/birthday-calendar/blob/main/metadata/en-US/images/phoneScreenshots/08.png?raw=true"
-            alt="Dark Mode Screenshot"
-          />
+          <div class="bento">
+            <article class="feature-card feature-card--md tone-sun">
+              <span class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 20v-1.8a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20" />
+                  <circle cx="9" cy="7" r="3.2" />
+                  <path d="M22 20v-1.8a4 4 0 0 0-3-3.86M16.2 4.1a3.2 3.2 0 0 1 0 6.2" />
+                </svg>
+              </span>
+              <h3>Your contacts do the work</h3>
+              <p>
+                Store birthdays, anniversaries, and custom dates in your address book — no duplicate lists to
+                maintain. Each date becomes a calendar event automatically.
+              </p>
+
+              <div class="contacts-visual" aria-hidden="true">
+                <span class="sync-pill">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 11a8 8 0 0 0-14.5-4.5L3 9M4 13a8 8 0 0 0 14.5 4.5L21 15" />
+                    <path d="M3 4v5h5M21 20v-5h-5" />
+                  </svg>
+                  Synced in the background
+                </span>
+                <div class="contact-row">
+                  <span class="avatar">JD</span>
+                  <div>
+                    <strong>Jane Doe: Birthday (42)</strong>
+                    <small>Birthday · 14 June</small>
+                  </div>
+                  <span class="contact-row__check">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="m5 12 4.5 4.5L19 7" />
+                    </svg>
+                  </span>
+                </div>
+                <div class="contact-row contact-row--offset">
+                  <span class="avatar avatar--sky">AS</span>
+                  <div>
+                    <strong>Alex Smith: Anniversary (21)</strong>
+                    <small>Anniversary · 3 September</small>
+                  </div>
+                  <span class="contact-row__check">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="m5 12 4.5 4.5L19 7" />
+                    </svg>
+                  </span>
+                </div>
+                <div class="contact-row">
+                  <span class="avatar avatar--sky">AS</span>
+                  <div>
+                    <strong>Alex Smith: Mia Lee born (4)</strong>
+                    <small>Custom date · 21 December</small>
+                  </div>
+                  <span class="contact-row__check">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="m5 12 4.5 4.5L19 7" />
+                    </svg>
+                  </span>
+                </div>
+              </div>
+            </article>
+
+            <article class="feature-card feature-card--lg">
+              <span class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="5" width="18" height="16" rx="3" />
+                  <path d="M16 3v4M8 3v4M3 10h18" />
+                </svg>
+              </span>
+              <h3>Right where you already look</h3>
+              <p>
+                Birthday Adapter creates its own calendar inside Android, so contact dates sit beside your daily
+                schedule in the calendar app you already use.
+              </p>
+
+              <div class="calendar-visual calendar-visual--google" aria-hidden="true">
+                <div class="calendar-visual__bar">
+                  <span class="gcal-logo">
+                    <svg viewBox="0 0 24 24">
+                      <rect x="3" y="4" width="18" height="17" rx="3" fill="#fff" stroke="#1a73e8" stroke-width="2" />
+                      <path d="M3 8.5h18" stroke="#1a73e8" stroke-width="2" />
+                      <rect x="6.2" y="11" width="4" height="3.6" rx=".7" fill="#4285f4" />
+                      <rect x="13.8" y="11" width="4" height="3.6" rx=".7" fill="#34a853" />
+                      <rect x="6.2" y="16" width="4" height="3.6" rx=".7" fill="#fbbc04" />
+                      <rect x="13.8" y="16" width="4" height="3.6" rx=".7" fill="#ea4335" />
+                    </svg>
+                  </span>
+                  <span>Google Calendar</span>
+                  <span class="gcal-toolbar">
+                    <span class="gcal-today">Today</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="m14 7-5 5 5 5M19 7l-5 5 5 5" />
+                    </svg>
+                  </span>
+                </div>
+                <div class="calendar-visual__week">
+                  <div class="calendar-day"><span>MON</span><strong>12</strong></div>
+                  <div class="calendar-day"><span>TUE</span><strong>13</strong></div>
+                  <div class="calendar-day is-today"><span>WED</span><strong>14</strong></div>
+                  <div class="calendar-day"><span>THU</span><strong>15</strong></div>
+                  <div class="calendar-day"><span>FRI</span><strong>16</strong></div>
+                </div>
+                <div class="gcal-agenda">
+                  <div class="gcal-allday">
+                    <span class="gcal-time">All day</span>
+                    <div class="gcal-allday__events">
+                      <div class="gcal-event gcal-event--birthday">
+                        <strong>Jane Doe: Birthday (42)</strong>
+                        <small>Birthday Adapter</small>
+                      </div>
+                      <div class="gcal-event gcal-event--birthday">
+                        <strong>Alex Smith: Anniversary (21)</strong>
+                        <small>Birthday Adapter</small>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="gcal-row">
+                    <span class="gcal-time">08:30</span>
+                    <div class="gcal-event gcal-event--blue"><strong>School drop-off</strong></div>
+                  </div>
+                  <div class="gcal-row">
+                    <span class="gcal-time">12:30</span>
+                    <div class="gcal-event gcal-event--yellow"><strong>Family lunch</strong></div>
+                  </div>
+                  <div class="gcal-row">
+                    <span class="gcal-time">18:30</span>
+                    <div class="gcal-event gcal-event--purple"><strong>Family dinner</strong></div>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article class="feature-card feature-card--sm tone-sky">
+              <span class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 7h9M18 7h2M4 17h2M11 17h9" />
+                  <circle cx="15.5" cy="7" r="2.2" />
+                  <circle cx="8.5" cy="17" r="2.2" />
+                </svg>
+              </span>
+              <h3>Filter by account or group</h3>
+              <p>Choose exactly which contact accounts and groups should appear in your birthday calendar.</p>
+            </article>
+
+            <article class="feature-card feature-card--sm tone-sun">
+              <span class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8" />
+                  <path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1" />
+                  <path d="M2 21h20M7 8v3M12 8v3M17 8v3" />
+                  <path d="M7 4h.01M12 4h.01M17 4h.01" />
+                </svg>
+              </span>
+              <h3>Ages &amp; milestones</h3>
+              <p>Ages are added automatically, and jubilees like 30, 40, or 50 stand out at a glance.</p>
+            </article>
+
+            <article class="feature-card feature-card--sm tone-lilac">
+              <span class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z" />
+                  <circle cx="8" cy="8" r="1.3" />
+                </svg>
+              </span>
+              <h3>Any date worth remembering</h3>
+              <p>Sync custom-labelled dates from contacts — anniversaries, first dates, or the kids' birthdays.</p>
+            </article>
+
+            <article class="feature-card feature-card--sm tone-coral">
+              <span class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
+                </svg>
+              </span>
+              <h3>Reminders your way</h3>
+              <p>Add as many reminders as you need for each event type or contact group.</p>
+            </article>
+
+            <article class="feature-card feature-card--sm">
+              <span class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 11a8 8 0 0 0-14.5-4.5L3 9M4 13a8 8 0 0 0 14.5 4.5L21 15" />
+                  <path d="M3 4v5h5M21 20v-5h-5" />
+                </svg>
+              </span>
+              <h3>Background sync</h3>
+              <p>
+                Your calendar updates automatically in the background whenever your contacts change — no manual
+                refresh or separate birthday list needed.
+              </p>
+            </article>
+
+            <article class="feature-card feature-card--sm">
+              <span class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+                  <path d="m9 12 2.2 2.2 4-4.2" />
+                </svg>
+              </span>
+              <h3>Private by design</h3>
+              <p>Everything stays on your device. No accounts, no tracking, no cloud — just your dates, kept private.</p>
+            </article>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div class="card">
-        <h2>Contribute & Support</h2>
-        <ul class="link-list">
-          <li>
-            💻
-            <a href="https://github.com/SufficientlySecure/birthday-calendar" target="_blank" rel="noopener"
-              >Source Code</a
-            >
-            – Check out the GitHub repository to inspect the code, or contribute to development.
-          </li>
-          <li>
-            🪲
-            <a href="https://github.com/SufficientlySecure/birthday-calendar/issues" target="_blank" rel="noopener"
-              >Issues & Feature Requests</a
-            >
-            – Found a bug or have an idea? Open an issue on GitHub.
-          </li>
-          <li>
-            🌐
-            <a href="https://hosted.weblate.org/engage/birthday-adapter/" target="_blank" rel="noopener"
-              >Translations</a
-            >
-            – Help translate the app into your native language on Weblate.
-          </li>
-        </ul>
+      <!-- Screenshots -->
+      <section class="screenshots" id="screenshots" aria-labelledby="screenshots-title">
+        <div class="container">
+          <div class="screenshots-head">
+            <div class="section-head">
+              <p class="eyebrow eyebrow--dark"><span class="eyebrow__dot"></span>Screenshots</p>
+              <h2 class="section-title" id="screenshots-title">A closer look.</h2>
+              <p class="section-lead">
+                From simple setup and account filters to reminders, custom labels, and dark mode — see how Birthday
+                Adapter works. Drag to browse, or tap any screenshot to enlarge it.
+              </p>
+            </div>
 
-        <a href="https://hosted.weblate.org/engage/birthday-adapter/" style="display: flex; justify-content: center">
-          <img
-            src="https://hosted.weblate.org/widget/birthday-adapter/horizontal-auto.svg"
-            width="70%"
-            alt="Translation status"
-          />
-        </a>
-      </div>
+            <div class="carousel-controls" role="group" aria-label="Screenshot carousel controls">
+              <button class="carousel-btn" type="button" data-carousel-prev aria-label="Scroll screenshots left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m15 18-6-6 6-6" />
+                </svg>
+              </button>
+              <button class="carousel-btn" type="button" data-carousel-next aria-label="Scroll screenshots right">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <section
+            class="shots-viewport"
+            data-gallery
+            data-carousel-viewport
+            tabindex="0"
+            aria-label="Screenshot gallery — scroll horizontally"
+          >
+            <div class="shots-track">
+              <figure class="shot">
+                <button class="shot__button" type="button" data-shot data-caption="Simple setup" aria-label="Open screenshot: Simple setup">
+                  <img src="https://raw.githubusercontent.com/SufficientlySecure/birthday-calendar/main/metadata/en-US/images/phoneScreenshots/01.png" width="652" height="1382" alt="Birthday Adapter setup screen with four quick steps" />
+                  <span class="shot__zoom" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="11" cy="11" r="6.5" />
+                      <path d="m16 16 4.5 4.5M11 8.5v5M8.5 11h5" />
+                    </svg>
+                  </span>
+                </button>
+                <figcaption><span class="shot__num">01</span><span>Simple setup</span></figcaption>
+              </figure>
+
+              <figure class="shot">
+                <button class="shot__button" type="button" data-shot data-caption="Every event type" aria-label="Open screenshot: Every event type">
+                  <img src="https://raw.githubusercontent.com/SufficientlySecure/birthday-calendar/main/metadata/en-US/images/phoneScreenshots/02.png" width="652" height="1382" alt="Event type preferences including birthdays, anniversaries, and custom events" loading="lazy" />
+                  <span class="shot__zoom" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="11" cy="11" r="6.5" />
+                      <path d="m16 16 4.5 4.5M11 8.5v5M8.5 11h5" />
+                    </svg>
+                  </span>
+                </button>
+                <figcaption><span class="shot__num">02</span><span>Every event type</span></figcaption>
+              </figure>
+
+              <figure class="shot">
+                <button class="shot__button" type="button" data-shot data-caption="Works with your calendar" aria-label="Open screenshot: Works with your calendar">
+                  <img src="https://raw.githubusercontent.com/SufficientlySecure/birthday-calendar/main/metadata/en-US/images/phoneScreenshots/03.png" width="652" height="1382" alt="Birthday Adapter events shown in three different calendar apps" />
+                  <span class="shot__zoom" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="11" cy="11" r="6.5" />
+                      <path d="m16 16 4.5 4.5M11 8.5v5M8.5 11h5" />
+                    </svg>
+                  </span>
+                </button>
+                <figcaption><span class="shot__num">03</span><span>Works with your calendar</span></figcaption>
+              </figure>
+
+              <figure class="shot">
+                <button class="shot__button" type="button" data-shot data-caption="Account &amp; group filters" aria-label="Open screenshot: Account and group filters">
+                  <img src="https://raw.githubusercontent.com/SufficientlySecure/birthday-calendar/main/metadata/en-US/images/phoneScreenshots/04.png" width="652" height="1382" alt="Account filter screen with contact accounts and dates" loading="lazy" />
+                  <span class="shot__zoom" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="11" cy="11" r="6.5" />
+                      <path d="m16 16 4.5 4.5M11 8.5v5M8.5 11h5" />
+                    </svg>
+                  </span>
+                </button>
+                <figcaption><span class="shot__num">04</span><span>Account &amp; group filters</span></figcaption>
+              </figure>
+
+              <figure class="shot">
+                <button class="shot__button" type="button" data-shot data-caption="Flexible reminders" aria-label="Open screenshot: Flexible reminders">
+                  <img src="https://raw.githubusercontent.com/SufficientlySecure/birthday-calendar/main/metadata/en-US/images/phoneScreenshots/05.png" width="652" height="1382" alt="Reminder settings screen with multiple reminders and contact group reminders" loading="lazy" />
+                  <span class="shot__zoom" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="11" cy="11" r="6.5" />
+                      <path d="m16 16 4.5 4.5M11 8.5v5M8.5 11h5" />
+                    </svg>
+                  </span>
+                </button>
+                <figcaption><span class="shot__num">05</span><span>Flexible reminders</span></figcaption>
+              </figure>
+
+              <figure class="shot">
+                <button class="shot__button" type="button" data-shot data-caption="Custom event labels" aria-label="Open screenshot: Custom event labels">
+                  <img src="https://raw.githubusercontent.com/SufficientlySecure/birthday-calendar/main/metadata/en-US/images/phoneScreenshots/06.png" width="652" height="1382" alt="Custom event label editor with name and age placeholders" loading="lazy" />
+                  <span class="shot__zoom" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="11" cy="11" r="6.5" />
+                      <path d="m16 16 4.5 4.5M11 8.5v5M8.5 11h5" />
+                    </svg>
+                  </span>
+                </button>
+                <figcaption><span class="shot__num">06</span><span>Custom event labels</span></figcaption>
+              </figure>
+
+              <figure class="shot">
+                <button class="shot__button" type="button" data-shot data-caption="Highlight milestone dates" aria-label="Open screenshot: Highlight milestone dates">
+                  <img src="https://raw.githubusercontent.com/SufficientlySecure/birthday-calendar/main/metadata/en-US/images/phoneScreenshots/07.png" width="652" height="1382" alt="Preferences with the Highlight milestone dates option enabled, showing the milestone icon and milestone age list" loading="lazy" />
+                  <span class="shot__zoom" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="11" cy="11" r="6.5" />
+                      <path d="m16 16 4.5 4.5M11 8.5v5M8.5 11h5" />
+                    </svg>
+                  </span>
+                </button>
+                <figcaption><span class="shot__num">07</span><span>Highlight milestone dates</span></figcaption>
+              </figure>
+
+              <figure class="shot">
+                <button class="shot__button" type="button" data-shot data-caption="Dark mode" aria-label="Open screenshot: Dark mode">
+                  <img src="https://raw.githubusercontent.com/SufficientlySecure/birthday-calendar/main/metadata/en-US/images/phoneScreenshots/08.png" width="652" height="1382" alt="Birthday Adapter setup screen in dark mode" loading="lazy" />
+                  <span class="shot__zoom" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="11" cy="11" r="6.5" />
+                      <path d="m16 16 4.5 4.5M11 8.5v5M8.5 11h5" />
+                    </svg>
+                  </span>
+                </button>
+                <figcaption><span class="shot__num">08</span><span>Dark mode</span></figcaption>
+              </figure>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- Contribute -->
+      <section class="section contribute" id="contribute" aria-labelledby="contribute-title">
+        <div class="container">
+          <div class="section-head section-head--center">
+            <p class="eyebrow"><span class="eyebrow__dot"></span>Open source</p>
+            <h2 class="section-title" id="contribute-title">Built in the open. Better together.</h2>
+            <p class="section-lead">
+              Birthday Adapter is free software under the GPLv3, shaped by the people who use it. Here are three easy
+              ways to help.
+            </p>
+          </div>
+
+          <div class="contribute-cards">
+            <a
+              class="contribute-card"
+              href="https://github.com/SufficientlySecure/birthday-calendar"
+              target="_blank"
+              rel="noopener"
+            >
+              <span class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2.17c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.72-1.54-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.29 1.18-3.1-.12-.29-.51-1.46.11-3.05 0 0 .96-.31 3.15 1.18a10.9 10.9 0 0 1 5.74 0c2.19-1.49 3.15-1.18 3.15-1.18.62 1.59.23 2.76.11 3.05.73.81 1.18 1.84 1.18 3.1 0 4.43-2.69 5.4-5.25 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+                </svg>
+              </span>
+              <h3>Explore the code</h3>
+              <p>Inspect the source, follow development, or contribute a pull request on GitHub.</p>
+              <span class="contribute-card__link">
+                View repository
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 17 17 7M8 7h9v9" />
+                </svg>
+              </span>
+            </a>
+
+            <a
+              class="contribute-card tone-sun"
+              href="https://github.com/SufficientlySecure/birthday-calendar/issues"
+              target="_blank"
+              rel="noopener"
+            >
+              <span class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="13" r="6" />
+                  <path d="M9 4.5 10.7 6M15 4.5 13.3 6M3.5 10h2M18.5 10h2M3 16h2.5M18.5 16H21M7 20l1.7-2M17 20l-1.7-2M12 7v12" />
+                </svg>
+              </span>
+              <h3>Report an issue</h3>
+              <p>Found a bug or have an idea for a feature? Open an issue and tell us about it.</p>
+              <span class="contribute-card__link">
+                Open an issue
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 17 17 7M8 7h9v9" />
+                </svg>
+              </span>
+            </a>
+
+            <a
+              class="contribute-card tone-sky"
+              href="https://hosted.weblate.org/engage/birthday-adapter/"
+              target="_blank"
+              rel="noopener"
+            >
+              <span class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M3 12h18M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18Z" />
+                </svg>
+              </span>
+              <h3>Help translate</h3>
+              <p>Make Birthday Adapter feel at home in your language with a few strings on Weblate.</p>
+              <span class="contribute-card__link">
+                Join Weblate
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 17 17 7M8 7h9v9" />
+                </svg>
+              </span>
+            </a>
+          </div>
+
+          <div class="translation-panel">
+            <div>
+              <p class="eyebrow"><span class="eyebrow__dot"></span>Translations</p>
+              <h3>Speak your language?</h3>
+              <p>
+                Translations are community-powered on Weblate. Every translated string helps someone see their
+                birthdays in their own language.
+              </p>
+              <a
+                class="btn btn-primary"
+                href="https://hosted.weblate.org/engage/birthday-adapter/"
+                target="_blank"
+                rel="noopener"
+              >
+                Start translating
+                <svg class="icon-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14m-6-6 6 6-6 6" />
+                </svg>
+              </a>
+            </div>
+
+            <div class="weblate-card">
+              <div class="weblate-card__label">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M3 12h18M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18Z" />
+                </svg>
+                Translation status
+              </div>
+              <img
+                src="https://hosted.weblate.org/widget/birthday-adapter/horizontal-auto.svg"
+                width="435"
+                height="320"
+                alt="Current Birthday Adapter translation status on Weblate"
+                loading="lazy"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Download -->
+      <section class="cta-section" id="download" aria-labelledby="cta-title">
+        <div class="container">
+          <div class="cta-panel">
+            <div class="cta-panel__copy">
+              <p class="eyebrow eyebrow--dark">
+                <img class="eyebrow__icon" src="favicon.svg" width="18" height="18" alt="" />
+                Birthday Adapter
+              </p>
+              <h2 id="cta-title">Every birthday, right in your calendar.</h2>
+              <p>
+                Birthday Adapter brings birthdays, anniversaries, and custom dates from your contacts into a
+                dedicated calendar on Android — right alongside your daily schedule.
+              </p>
+            </div>
+
+            <div class="cta-panel__actions">
+              <a
+                class="store-btn store-btn--light"
+                href="https://f-droid.org/packages/org.birthdayadapter/"
+                target="_blank"
+                rel="noopener"
+              >
+                <span class="store-btn__icon" aria-hidden="true">
+                  <img src="assets/img/fdroid-logo.png" width="32" height="32" alt="" />
+                </span>
+                <span class="store-btn__text">
+                  <span class="store-btn__eyebrow">Get it on</span>
+                  <span class="store-btn__name">F-Droid</span>
+                </span>
+              </a>
+
+              <a
+                class="store-btn store-btn--ghost-light"
+                href="https://play.google.com/store/apps/details?id=fr.heinisch.birthdayadapter"
+                target="_blank"
+                rel="noopener"
+              >
+                <span class="store-btn__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M3.6 2.5c-.4.3-.6.8-.6 1.5v16c0 .7.2 1.2.6 1.5l9-9.5-9-9.5Z" />
+                    <path fill="#34A853" d="M3.6 2.5c.4-.3 1-.2 1.6.2l10.3 5.9-2.4 2.9-9.5-9Z" />
+                    <path fill="#FBBC04" d="M3.6 21.5c.4.3 1 .2 1.6-.2l10.3-5.9-2.4-2.9-9.5 9Z" />
+                    <path fill="#EA4335" d="m15.5 8.6 3.4 1.9c1 .6 1 2.4 0 3l-3.4 1.9-2.6-3.4 2.6-3.4Z" />
+                  </svg>
+                </span>
+                <span class="store-btn__text">
+                  <span class="store-btn__eyebrow">Get it on</span>
+                  <span class="store-btn__name">Google Play</span>
+                </span>
+              </a>
+
+              <p class="cta-panel__note">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="m8.4 12.1 2.4 2.4 4.8-5" />
+                </svg>
+                Open source · Offline · No sign-up
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
 
-    <div class="lightbox-overlay" id="lightbox">
-      <span class="lightbox-close" id="lightboxClose">&times;</span>
-      <span class="lightbox-nav prev" id="lightboxPrev">&#10094;</span>
-      <img class="lightbox-content" id="lightboxImage" src="" alt="Enlarged Screenshot" />
-      <span class="lightbox-nav next" id="lightboxNext">&#10095;</span>
+    <!-- Lightbox -->
+    <div
+      class="lightbox"
+      id="lightbox"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Screenshot viewer"
+      aria-hidden="true"
+      inert
+    >
+      <button class="lightbox__btn lightbox__close" id="lightboxClose" type="button" aria-label="Close screenshot viewer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6 6 18" />
+        </svg>
+      </button>
+      <button class="lightbox__btn" id="lightboxPrev" type="button" aria-label="Previous screenshot">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+      </button>
+      <figure class="lightbox__figure">
+        <img
+          class="lightbox__img"
+          id="lightboxImage"
+          src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+          alt=""
+        />
+        <figcaption class="lightbox__caption">
+          <span id="lightboxCaption"></span>
+          <span class="lightbox__counter" id="lightboxCounter"></span>
+        </figcaption>
+      </figure>
+      <button class="lightbox__btn" id="lightboxNext" type="button" aria-label="Next screenshot">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m9 18 6-6-6-6" />
+        </svg>
+      </button>
     </div>
 
-    <footer>
-      <details class="legal-notice-details">
-        <summary>Legal Information according to § 5 TMG / § 18 MStV</summary>
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <a class="brand" href="index.html" aria-label="Birthday Adapter home">
+              <img src="favicon.svg" width="36" height="36" alt="" />
+              <span>Birthday Adapter</span>
+            </a>
+            <p>Birthdays, anniversaries, and custom dates from your contacts — right in your Android calendar.</p>
+            <span class="footer-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m8 9-4 3 4 3M16 9l4 3-4 3M13.5 6l-3 12" />
+              </svg>
+              Open source · GPLv3
+            </span>
+          </div>
 
-        <div class="legal-content">
-          <p style="margin-top: 0.8rem"><strong>Impressum:</strong></p>
-          <p>Matthias Heinisch</p>
-          <p>Keplerstraße 9</p>
-          <p>22765 Hamburg</p>
-          <p>Germany</p>
+          <div class="footer-col">
+            <h2>Explore</h2>
+            <ul>
+              <li><a href="#features">Features</a></li>
+              <li><a href="#screenshots">Screenshots</a></li>
+              <li><a href="#contribute">Contribute</a></li>
+              <li><a href="contact/index.html">Contact link help</a></li>
+            </ul>
+          </div>
 
-          <p style="margin-top: 0.8rem"><strong>Contact:</strong></p>
-          <p>Email: info@birthdayadapter.org</p>
+          <div class="footer-col">
+            <h2>Get the app</h2>
+            <ul>
+              <li><a href="https://f-droid.org/packages/org.birthdayadapter/" target="_blank" rel="noopener">F-Droid</a></li>
+              <li>
+                <a href="https://play.google.com/store/apps/details?id=fr.heinisch.birthdayadapter" target="_blank" rel="noopener">Google Play</a>
+              </li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h2>Legal</h2>
+            <ul>
+              <li><a href="terms.html">Terms of Service</a></li>
+              <li><a href="mailto:info@birthdayadapter.org">Email us</a></li>
+            </ul>
+          </div>
         </div>
-      </details>
 
-      <p style="margin-top: 2rem">&copy; 2026 Matthias Heinisch | Hosted on GitHub Pages</p>
+        <details class="footer-legal">
+          <summary>Legal information according to § 5 TMG / § 18 MStV</summary>
+          <div class="footer-legal__content">
+            <div>
+              <p><strong>Impressum</strong></p>
+              <p>Matthias Heinisch</p>
+              <p>Keplerstraße 9</p>
+              <p>22765 Hamburg, Germany</p>
+            </div>
+            <div>
+              <p><strong>Contact</strong></p>
+              <p>Email: <a href="mailto:info@birthdayadapter.org">info@birthdayadapter.org</a></p>
+            </div>
+          </div>
+        </details>
+
+        <div class="footer-bottom">
+          <p>&copy; 2026 Matthias Heinisch. All rights reserved.</p>
+          <p>Hosted on GitHub Pages · <a href="terms.html">Terms</a> · <a href="contact/index.html">Link help</a></p>
+        </div>
+      </div>
     </footer>
-
-    <script>
-      document.addEventListener('DOMContentLoaded', () => {
-        // Convert NodeList to Array to easily find indices
-        const galleryImages = Array.from(document.querySelectorAll('.screenshot-gallery img'));
-        const lightbox = document.getElementById('lightbox');
-        const lightboxImage = document.getElementById('lightboxImage');
-        const lightboxClose = document.getElementById('lightboxClose');
-        const lightboxPrev = document.getElementById('lightboxPrev');
-        const lightboxNext = document.getElementById('lightboxNext');
-        
-        let currentIndex = -1;
-
-        // Function to update image content and arrow visibility
-        const updateLightbox = (index) => {
-          if (index < 0 || index >= galleryImages.length) return;
-          
-          currentIndex = index;
-          const currentImg = galleryImages[currentIndex];
-          
-          lightboxImage.src = currentImg.src;
-          lightboxImage.alt = currentImg.alt;
-
-          // Toggle visibility of navigation arrows based on boundary positions
-          if (currentIndex === 0) {
-            lightboxPrev.classList.add('disabled');
-          } else {
-            lightboxPrev.classList.remove('disabled');
-          }
-
-          if (currentIndex === galleryImages.length - 1) {
-            lightboxNext.classList.add('disabled');
-          } else {
-            lightboxNext.classList.remove('disabled');
-          }
-        };
-
-        // Open Lightbox on image click
-        galleryImages.forEach((img, index) => {
-          img.addEventListener('click', () => {
-            updateLightbox(index);
-            lightbox.classList.add('active');
-          });
-        });
-
-        // Close Lightbox function
-        const closeBox = () => {
-          lightbox.classList.remove('active');
-          setTimeout(() => { lightboxImage.src = ''; }, 300);
-        };
-
-        // Click actions for UI Controls
-        lightboxClose.addEventListener('click', closeBox);
-        
-        lightboxPrev.addEventListener('click', (e) => {
-          e.stopPropagation(); // Prevents clicking the overlay behind it
-          updateLightbox(currentIndex - 1);
-        });
-
-        lightboxNext.addEventListener('click', (e) => {
-          e.stopPropagation();
-          updateLightbox(currentIndex + 1);
-        });
-
-        // Close if backdrop overlay itself is clicked
-        lightbox.addEventListener('click', (e) => {
-          if (e.target === lightbox) {
-            closeBox();
-          }
-        });
-
-        // Keyboard navigation (Left, Right, Escape)
-        document.addEventListener('keydown', (e) => {
-          if (!lightbox.classList.contains('active')) return;
-
-          if (e.key === 'Escape') {
-            closeBox();
-          } else if (e.key === 'ArrowLeft' && currentIndex > 0) {
-            updateLightbox(currentIndex - 1);
-          } else if (e.key === 'ArrowRight' && currentIndex < galleryImages.length - 1) {
-            updateLightbox(currentIndex + 1);
-          }
-        });
-      });
-    </script>
   </body>
 </html>
