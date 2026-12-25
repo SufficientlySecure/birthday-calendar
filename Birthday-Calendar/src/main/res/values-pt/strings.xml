@@ -181,4 +181,18 @@
     <string name="contact_not_found">Contato não encontrado</string>
     <string name="no_calendar_app_found">Nenhuma app de calendário encontrada</string>
     <string name="no_app_found">Nenhuma app encontrada para abrir a ligação</string>
+    <string name="pref_jubilee_icon_custom_label">Ícone personalizado ou emoji</string>
+    <string name="pref_ignore_battery_optimizations_title">Permitir uso de fundo</string>
+    <string name="pref_ignore_battery_optimizations_summary">Permita que a app execute em segundo plano para a sincronização regular sem restrições de bateria.</string>
+    <string name="card_background_restriction_title">Android está a restringir a app</string>
+    <string name="card_auto_revoke_action">Abrir as configurações da app</string>
+    <string name="card_link_verification_title">Abrir contactos do calendário</string>
+    <string name="card_link_verification_summary">Para abrir um contacto diretamente de seu evento de calendário, permita que esta app para lidar com ligações a androidapp.birthdayadapter.org nas suas configurações de dispositivo. Este é apenas um atalho local – nem você nem os seus dados vão online.</string>
+    <string name="card_no_contacts_data_title">Nenhum aniversário encontrado</string>
+    <string name="reminder_already_exists">Este lembrete já existe</string>
+    <plurals name="reminder_days_before">
+        <item quantity="one">%d dia antes</item>
+        <item quantity="many">%d dias antes</item>
+        <item quantity="other">%d dias antes</item>
+    </plurals>
 </resources>
