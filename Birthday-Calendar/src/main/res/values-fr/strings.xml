@@ -200,4 +200,5 @@
     </plurals>
     <string name="pref_ignore_battery_optimizations_summary">Autoriser l\'application à s\'exécuter en arrière-plan pour une synchronisation régulière sans restriction de batterie.</string>
     <string name="no_calendar_app_found">Aucune application de calendrier trouvée</string>
+
 </resources>

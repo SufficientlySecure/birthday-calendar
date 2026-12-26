@@ -209,4 +209,5 @@
         <item quantity="one">%d Tag vorher</item>
         <item quantity="other">%d Tage vorher</item>
     </plurals>
+
 </resources>

@@ -1,0 +1,99 @@
+# Automated Screenshots & Layout Engine
+
+This directory contains the automated toolchain for capturing and post-processing App Store phone screenshots across multiple languages (`de-DE`, `en-US`, `fr-FR`). It is intentionally kept outside `metadata/`, which contains only the store metadata itself.
+
+---
+
+## 1. Quick Start Guide
+
+### Full Pipeline (Capture on Emulator + Render Layout)
+Make sure an Android Emulator is running, then execute:
+```bash
+./bin/fastlane screenshots
+```
+*This command builds the app, runs the UI test across target locales on the emulator, captures raw screenshots, and automatically applies the custom design.*
+
+### Render Only (Post-process existing or raw screenshots)
+Install Pillow once (the layout engine uses Pillow + the self-hosted fonts in `docs/assets/fonts`):
+```bash
+python3 -m pip install pillow
+```
+
+If you only want to re-render the styled screenshots without running emulator tests:
+```bash
+python3 tools/screenshots/process_screenshots.py
+```
+Useful options:
+```bash
+# Render only some locales
+python3 tools/screenshots/process_screenshots.py --locales de-DE fr-FR
+
+# Write a preview somewhere else instead of overwriting metadata/<locale>/images/...
+python3 tools/screenshots/process_screenshots.py --locales en-US --output-root /tmp/preview
+
+# Read raw captures from somewhere else than tmp/screenshots
+python3 tools/screenshots/process_screenshots.py --raw-root /path/to/raw-captures
+
+# Capture or process only one locale
+./bin/fastlane capture locale:de-DE
+./bin/fastlane process locale:de-DE
+```
+*(or via Fastlane: `./bin/fastlane process`)*
+
+Raw screenshots are picked up from
+`tmp/screenshots/<locale>/images/phoneScreenshots/<num>.png` first (or the
+newest `<num>_*.png` capture), then from the `en-US` fallback in the same raw
+tree.
+
+Only the final rendered store screenshots are written to
+`metadata/<locale>/images/phoneScreenshots/<num>.png`. Raw captures live
+outside `metadata/` under `tmp/screenshots/` (already gitignored), so Play
+Store/F-Droid never see or upload them.
+
+---
+
+## 2. Localization via Weblate (`strings/`)
+
+Screenshot headlines live in their own Android string resources, separate from the app UI strings:
+
+```text
+tools/screenshots/strings/
+  values/strings.xml      # English source
+  values-de/strings.xml   # German
+  values-fr/strings.xml   # French
+```
+
+Add this folder to Weblate as a second **Android String Resource** component (base path `tools/screenshots`, file mask `strings/values*/strings.xml`). New screenshot languages follow the same pattern: `tools/screenshots/strings/values-<language>/strings.xml`.
+
+### How to Highlight Words in Weblate:
+Wrap any word or phrase you want highlighted with **asterisks (`*...*`)** directly in the translation string:
+
+* **English (`values/strings.xml`):**
+  ```xml
+  <string name="screenshot_title_01">Brings *contacts' events* to your calendar app.</string>
+  ```
+* **German (`values-de/strings.xml`):**
+  ```xml
+  <string name="screenshot_title_01">Bringt *die Termine deiner Kontakte* in deinen Kalender.</string>
+  ```
+
+The Python layout engine reads the file matching the requested locale and falls back to English `values/strings.xml` when a translation does not exist.
+
+---
+
+## 3. Toolchain Architecture
+
+* **UI Test Navigation:** [`Birthday-Calendar/src/androidTest/java/fr/heinisch/birthdayadapter/ScreenshotTest.kt`](../../Birthday-Calendar/src/androidTest/java/fr/heinisch/birthdayadapter/ScreenshotTest.kt)
+  Uses the Compose test API to switch tabs and scroll to the relevant preference sections. Applies the requested test locale via per-app locales, forces light mode for screenshots 01–07, switches to dark mode for screenshot 08 (main screen), and captures raw screenshots via `Screengrab.screenshot()`.
+* **Fastlane Pipeline:** [`fastlane/Fastfile`](../../fastlane/Fastfile)
+  Orchestrates Gradle builds, locale switching on the device, and execution of the post-processor script. Screengrab writes raw captures to the gitignored `tmp/screenshots/<locale>/images/phoneScreenshots/` directory and clears previous raw captures before each run; only processed screenshots are written into `metadata/`.
+* **Layout Engine:** [`process_screenshots.py`](process_screenshots.py)
+  Renders the Almanac / risograph design in Pillow: cream grid paper, Fredoka
+  headline with rotated sticker highlight, JetBrains Mono metadata badge,
+  coloured offset backdrop, and the realistic device frame from
+  [`phone_frame.png`](phone_frame.png) with drop shadow and tilt.
+  Screenshot 03 uses the bundled calendar-apps collage in
+  [`assets/`](assets/); screenshot 04 overlays
+  localized sample account rows onto the Accounts Filter screen. Screenshot 08
+  switches to the dark forest variant; screenshot 07 keeps the app bar and tabs
+  sharp and applies neutral blur + green focus ring to the milestone card.

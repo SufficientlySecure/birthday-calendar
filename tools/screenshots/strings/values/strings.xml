@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Headlines for the store screenshots (F-Droid / Google Play).
+  Managed in Weblate as a separate Android String Resource component.
+
+  Wrap words or phrases with *asterisks* to give them the highlighted
+  sticker treatment in the screenshot generator. Keep the * markers intact.
+-->
+<resources>
+    <string name="screenshot_title_01">Brings your *contacts\' events* to your calendar app.</string>
+    <string name="screenshot_title_02">Supports *all events* of your contacts.</string>
+    <string name="screenshot_title_03">*Compatible* with all calendar apps.</string>
+    <string name="screenshot_title_04">*Filters* events by account and *contact group.*</string>
+    <string name="screenshot_title_05">Add *reminders,* as many as needed.</string>
+    <string name="screenshot_title_06">Customize your *event labels.*</string>
+    <string name="screenshot_title_07">Quickly spot *special milestones*.</string>
+    <string name="screenshot_title_08">*Dark mode* supported.</string>
+</resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Titres pour les captures d'écran des stores (F-Droid / Google Play).
+  Gérés dans Weblate comme composant Android String Resource séparé.
+
+  Entourez les mots ou expressions d'astérisques (*...*) pour appliquer
+  le surlignage dans le générateur de captures d'écran.
+  Les marqueurs * doivent être conservés.
+-->
+<resources>
+    <string name="screenshot_title_01">Ajoutez les *anniversaires de vos contacts* à votre agenda.</string>
+    <string name="screenshot_title_02">Suivez *tous les évènements* de vos contacts.</string>
+    <string name="screenshot_title_03">*Compatible* avec toutes les applications de calendrier.</string>
+    <string name="screenshot_title_04">*Filtrez les évènements* par compte et groupe de contacts.</string>
+    <string name="screenshot_title_05">Ajoutez *des rappels,* autant que nécessaire.</string>
+    <string name="screenshot_title_06">Personnalisez vos *libellés d\'évènements.*</string>
+    <string name="screenshot_title_07">Repérez rapidement les *anniversaires marquants*.</string>
+    <string name="screenshot_title_08">*Mode sombre* pris en charge.</string>
+</resources>

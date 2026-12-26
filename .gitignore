@@ -1,6 +1,7 @@
 HOWTO*
 upload_*.sh
-metadata/**/unused/
+metadata/screenshots.html
+fastlane/report.xml
 
 #Android specific
 bin

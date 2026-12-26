@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Überschriften für die Store-Screenshots (F-Droid / Google Play).
+  Wird in Weblate als eigene Android-String-Resource-Komponente gepflegt.
+
+  Wörter oder Phrasen mit *Sternchen* markieren, um sie im
+  Screenshot-Generator als hervorgehobenen Sticker darzustellen.
+  Die *-Marker müssen erhalten bleiben.
+-->
+<resources>
+    <string name="screenshot_title_01">Bringt *die Termine deiner Kontakte* in deinen Kalender.</string>
+    <string name="screenshot_title_02">Unterstützt *alle Ereignisse* deiner Kontakte.</string>
+    <string name="screenshot_title_03">*Kompatibel* mit allen Kalender-Apps.</string>
+    <string name="screenshot_title_04">*Filtert* Ereignisse nach Konto und *Kontaktgruppe.*</string>
+    <string name="screenshot_title_05">Füge *Erinnerungen* hinzu, so viele wie nötig.</string>
+    <string name="screenshot_title_06">Passe deine *Ereignis-Bezeichnungen* an.</string>
+    <string name="screenshot_title_07">Erkenne *besondere Geburtstage* sofort.</string>
+    <string name="screenshot_title_08">Unterstützt *Dark Mode.*</string>
+</resources>
