@@ -149,7 +149,7 @@
     <string name="pref_name_format_summary">Formatiere Kalendereinträge \"Nachname, Vorname\" anstelle von \"Vorname Nachname\"</string>
     <string name="summary_placeholder_firstname">Erika</string>
     <string name="summary_placeholder_lastname">Mustermann</string>
-    <string name="summary_placeholder_custom_label">erster Kuss</string>
+    <string name="summary_placeholder_custom_label">Geburt von Kind Mia</string>
     <string name="next">Weiter</string>
     <string name="finish">Fertig</string>
     <string name="ignore">Ignorieren</string>
