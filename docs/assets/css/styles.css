@@ -425,8 +425,8 @@ figure {
 .brand img {
   width: 36px;
   height: 36px;
-  border-radius: 11px;
-  box-shadow: 0 6px 14px -6px rgba(45, 94, 75, 0.55);
+  border-radius: 0;
+  filter: drop-shadow(2px 2px 0 var(--ink));
 }
 
 .site-nav {
@@ -507,7 +507,8 @@ figure {
 .eyebrow__icon {
   width: 18px;
   height: 18px;
-  border-radius: 6px;
+  border-radius: 0;
+  filter: drop-shadow(1px 1px 0 var(--sun));
 }
 
 .eyebrow--sun {
@@ -2517,9 +2518,10 @@ body {
 }
 
 .brand img {
-  border: 2px solid var(--ink);
-  border-radius: 7px;
-  box-shadow: 2px 2px 0 var(--ink);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  filter: drop-shadow(2px 2px 0 var(--ink));
 }
 
 .site-nav {
@@ -2604,7 +2606,8 @@ body {
 }
 
 .eyebrow__icon {
-  border-radius: 3px;
+  border-radius: 0;
+  filter: drop-shadow(1px 1px 0 var(--sun));
 }
 
 .eyebrow--sun {
@@ -3410,7 +3413,7 @@ body {
 }
 
 .footer-brand .brand img {
-  box-shadow: 3px 3px 0 var(--sun);
+  filter: drop-shadow(3px 3px 0 var(--sun));
 }
 
 .footer-brand p {
@@ -3843,7 +3846,6 @@ code {
   .brand img {
     width: 34px;
     height: 34px;
-    border-radius: 10px;
   }
 
   .header-cta {
@@ -4049,10 +4051,6 @@ code {
     left: -3%;
     width: 126px;
     filter: drop-shadow(4px 4px 0 var(--tomato));
-  }
-
-  .brand img {
-    border-radius: 7px;
   }
 
   .lightbox__img {
