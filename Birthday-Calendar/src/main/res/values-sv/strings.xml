@@ -136,7 +136,7 @@
     <string name="pref_name_format_summary">Ändrar namnvisningen från \"Förnamn Efternamn\" till \"Efternamn, Förnamn\"</string>
     <string name="summary_placeholder_firstname">Anna</string>
     <string name="summary_placeholder_lastname">Andersson</string>
-    <string name="summary_placeholder_custom_label">Första dejten</string>
+    <string name="summary_placeholder_custom_label">födelsen av barnet Mia</string>
     <string name="next">Nästa</string>
     <string name="finish">Slutför</string>
     <string name="ignore">Ignorera</string>
