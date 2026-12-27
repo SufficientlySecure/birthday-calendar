@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Headlines for the store screenshots (F-Droid / Google Play).
+  Localized copy for the store screenshots (F-Droid / Google Play).
   Managed in Weblate as a separate Android String Resource component.
 
-  Wrap words or phrases with *asterisks* to give them the highlighted
-  sticker treatment in the screenshot generator. Keep the * markers intact.
+  screenshot_title_*: headlines. Wrap words/phrases in *asterisks* to give
+  them the highlighted sticker treatment; keep the * markers intact.
+  screenshot_sample_birthday_with_age: mock label typed into the screenshot 06
+  dialog (placeholders: {NAME}, {AGE}).
+  screenshot_account_*: mock rows overlaid on screenshot 04
+  (placeholders in screenshot_account_counters: {CONTACTS}, {BIRTHDAYS}).
 -->
 <resources>
     <string name="screenshot_title_01">Brings your *contacts\' events* to your calendar app.</string>
@@ -15,4 +19,7 @@
     <string name="screenshot_title_06">Customize your *event labels.*</string>
     <string name="screenshot_title_07">Quickly spot *special milestones*.</string>
     <string name="screenshot_title_08">*Dark mode* supported.</string>
+    <string name="screenshot_sample_birthday_with_age">🎂 {NAME} turns {AGE} today</string>
+    <string name="screenshot_account_davx_title">DAVx5 address book</string>
+    <string name="screenshot_account_counters">{CONTACTS} contacts, {BIRTHDAYS} birthdays</string>
 </resources>

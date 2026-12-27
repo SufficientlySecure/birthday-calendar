@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Überschriften für die Store-Screenshots (F-Droid / Google Play).
+  Texte für die Store-Screenshots (F-Droid / Google Play).
   Wird in Weblate als eigene Android-String-Resource-Komponente gepflegt.
 
-  Wörter oder Phrasen mit *Sternchen* markieren, um sie im
-  Screenshot-Generator als hervorgehobenen Sticker darzustellen.
-  Die *-Marker müssen erhalten bleiben.
+  screenshot_title_*: Überschriften. Wörter oder Phrasen mit *Sternchen*
+  markieren, um sie im Screenshot-Generator als hervorgehobenen Sticker
+  darzustellen. Die *-Marker müssen erhalten bleiben.
+  screenshot_sample_birthday_with_age: Beispiel-Label im Dialog von Screenshot
+  06 (Platzhalter: {NAME}, {AGE}).
+  screenshot_account_*: Beispielzeilen für Screenshot 04
+  (Platzhalter in screenshot_account_counters: {CONTACTS}, {BIRTHDAYS}).
 -->
 <resources>
     <string name="screenshot_title_01">Bringt *die Termine deiner Kontakte* in deinen Kalender.</string>
@@ -16,4 +20,7 @@
     <string name="screenshot_title_06">Passe deine *Ereignis-Bezeichnungen* an.</string>
     <string name="screenshot_title_07">Erkenne *besondere Geburtstage* sofort.</string>
     <string name="screenshot_title_08">Unterstützt *Dark Mode.*</string>
+    <string name="screenshot_sample_birthday_with_age">🎂 {NAME} wird heute {AGE}</string>
+    <string name="screenshot_account_davx_title">DAVx5-Adressbuch</string>
+    <string name="screenshot_account_counters">{CONTACTS} Kontakte, {BIRTHDAYS} Geburtstage</string>
 </resources>

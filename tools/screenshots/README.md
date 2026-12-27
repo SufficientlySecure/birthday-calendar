@@ -54,7 +54,7 @@ Store/F-Droid never see or upload them.
 
 ## 2. Localization via Weblate (`strings/`)
 
-Screenshot headlines live in their own Android string resources, separate from the app UI strings:
+All localized copy needed by the screenshot pipeline lives in its own Android string resources, separate from the app UI strings:
 
 ```text
 tools/screenshots/strings/
@@ -64,6 +64,14 @@ tools/screenshots/strings/
 ```
 
 Add this folder to Weblate as a second **Android String Resource** component (base path `tools/screenshots`, file mask `strings/values*/strings.xml`). New screenshot languages follow the same pattern: `tools/screenshots/strings/values-<language>/strings.xml`.
+
+Besides the store headlines, the file contains the mock copy that is not part of the app UI:
+
+* `screenshot_title_01`–`screenshot_title_08`: the headlines above each screenshot.
+* `screenshot_sample_birthday_with_age`: the label typed into the dialog in screenshot 06; placeholders `{NAME}` and `{AGE}` must be kept.
+* `screenshot_account_davx_title` and `screenshot_account_counters`: the mock account row overlaid on screenshot 04; placeholders `{CONTACTS}` and `{BIRTHDAYS}` must be kept.
+
+The Android instrumentation test reads the screenshot 06 sample label from this same resource folder (`Birthday-Calendar/build.gradle` adds it to the `androidTest` resources), and the Python layout engine reads the remaining strings for headline and overlay rendering. Both fall back to English `values/strings.xml` when a translation is missing.
 
 ### How to Highlight Words in Weblate:
 Wrap any word or phrase you want highlighted with **asterisks (`*...*`)** directly in the translation string:
@@ -88,12 +96,13 @@ The Python layout engine reads the file matching the requested locale and falls 
 * **Fastlane Pipeline:** [`fastlane/Fastfile`](../../fastlane/Fastfile)
   Orchestrates Gradle builds, locale switching on the device, and execution of the post-processor script. Screengrab writes raw captures to the gitignored `tmp/screenshots/<locale>/images/phoneScreenshots/` directory and clears previous raw captures before each run; only processed screenshots are written into `metadata/`.
 * **Layout Engine:** [`process_screenshots.py`](process_screenshots.py)
-  Renders the Almanac / risograph design in Pillow: cream grid paper, Fredoka
-  headline with rotated sticker highlight, JetBrains Mono metadata badge,
-  coloured offset backdrop, and the realistic device frame from
-  [`phone_frame.png`](phone_frame.png) with drop shadow and tilt.
+  Renders the store screenshots in Pillow with the original light-green
+  backdrop, soft pastel/dot background graphics, a larger Fredoka headline
+  with rotated sticker highlight, coloured offset backdrop, and the realistic
+  device frame from [`phone_frame.png`](phone_frame.png) with drop shadow and
+  tilt. The upper brand/number header is no longer drawn.
   Screenshot 03 uses the bundled calendar-apps collage in
   [`assets/`](assets/); screenshot 04 overlays
-  localized sample account rows onto the Accounts Filter screen. Screenshot 08
-  switches to the dark forest variant; screenshot 07 keeps the app bar and tabs
-  sharp and applies neutral blur + green focus ring to the milestone card.
+  localized sample account rows onto the Accounts Filter screen. Screenshot 07
+  keeps the app bar and tabs sharp and applies neutral blur + green focus ring
+  to the milestone card.

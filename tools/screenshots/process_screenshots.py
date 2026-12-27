@@ -2,13 +2,10 @@
 """
 Almanac screenshot generator for Birthday Adapter.
 
-Renders the store screenshots in the same risograph / tear-off almanac style
-as the website: warm grid paper, Fredoka headlines, hard ink outlines,
-offset shadows, coloured backdrops and the tilted dark phone mockup.
-
-Header copy is read from tools/screenshots/strings/values*/strings.xml
-(a separate Weblate component, independent from the app resources). Wrap a
-word or phrase in *asterisks* to give it the highlighted sticker treatment.
+Renders the store screenshots with the original light-green backdrop, soft
+pastel shapes and halftone dots, a larger Fredoka headline with rotated
+sticker highlight, coloured backdrops and the tilted dark phone mockup. The
+upper brand/number header is no longer drawn.
 
 Requirements:
     pip install pillow
@@ -61,6 +58,7 @@ INK_SOFT = (54, 72, 62)
 PAPER = (255, 253, 245)
 CREAM = (243, 237, 223)
 FOREST = (12, 33, 24)
+LEGACY_GREEN = (207, 233, 203)
 SUN = (245, 196, 81)
 TOMATO = (237, 91, 62)
 MINT = (207, 226, 190)
@@ -83,14 +81,13 @@ SLIDE_STYLES = {
 SLIDE_NUMBERS = ["01", "02", "03", "04", "05", "06", "07", "08"]
 DEFAULT_LOCALES = ["en-US", "de-DE", "fr-FR"]
 
-# Store headline typography. The original screenshots use a 58 CSS px
-# display font; translations should keep that size and wrap instead of
-# shrinking to fit a fixed number of lines.
-TITLE_FONT_SIZE = 58
+# Store headline typography. Keep enough room below the headline for the
+# phone mockup while letting translations wrap instead of shrinking too far.
+TITLE_FONT_SIZE = 68
 TITLE_MAX_WIDTH = 600.0
-TITLE_TOP = 108.0
-TITLE_TOP_MIN = 92.0
-TITLE_BOTTOM_LIMIT = 354.0
+TITLE_TOP = 92.0
+TITLE_TOP_MIN = 50.0
+TITLE_BOTTOM_LIMIT = 348.0
 
 # Phone frame overlay geometry (see tools/screenshots/phone_frame.png)
 FRAME_SCREEN_X = 25
@@ -210,24 +207,34 @@ def get_screenshot_strings_path(locale: str) -> Path:
     return localized if localized.exists() else root / "values" / "strings.xml"
 
 
-def parse_android_strings(strings_path: Path) -> dict:
-    """Parse screenshot_title_0X entries, including *highlight* markup."""
-    titles = {}
+def parse_screenshot_strings(strings_path: Path) -> dict:
+    """Parse all string resources used by the screenshot tooling."""
+    resources = {}
     if not strings_path.exists():
-        return titles
+        return resources
 
     try:
         root = ET.parse(strings_path).getroot()
     except Exception as exc:
         print(f"! Could not parse {strings_path}: {exc}", file=sys.stderr)
-        return titles
+        return resources
 
     for elem in root.findall("string"):
         name = elem.attrib.get("name", "")
+        if not name:
+            continue
+        raw = (elem.text or "").replace("\\'", "'").replace('\\"', '"').strip()
+        resources[name] = raw
+    return resources
+
+
+def parse_android_strings(strings_path: Path) -> dict:
+    """Parse screenshot_title_0X entries, including *highlight* markup."""
+    titles = {}
+    for name, raw in parse_screenshot_strings(strings_path).items():
         if not name.startswith("screenshot_title_"):
             continue
         num = name.replace("screenshot_title_", "")
-        raw = (elem.text or "").replace("\\'", "'").replace('\\"', '"').strip()
         match = re.search(r"\*(.*?)\*", raw)
         highlight = match.group(1) if match else ""
         # Keep the *markup* for the rich text layout; store the plain copy too.
@@ -244,21 +251,61 @@ def parse_android_strings(strings_path: Path) -> dict:
 # --------------------------------------------------------------------------
 
 def make_background(dark: bool) -> Image.Image:
-    bg_color = FOREST if dark else CREAM
-    grid_color = (243, 237, 223, 19) if dark else (18, 35, 27, 19)
-    canvas = Image.new("RGBA", CANVAS_SIZE, bg_color + (255,))
-    grid = Image.new("RGBA", CANVAS_SIZE, (0, 0, 0, 0))
-    draw = ImageDraw.Draw(grid)
+    # Match the original light-green store screenshot backdrop; the previous
+    # cream grid paper has been retired.
+    return Image.new("RGBA", CANVAS_SIZE, LEGACY_GREEN + (255,))
 
-    step = px(30)
-    line_w = max(1, px(1.5))
-    for x in range(0, CANVAS_SIZE[0], step):
-        draw.rectangle([x, 0, x + line_w - 1, CANVAS_SIZE[1]], fill=grid_color)
-    for y in range(0, CANVAS_SIZE[1], step):
-        draw.rectangle([0, y, CANVAS_SIZE[0], y + line_w - 1], fill=grid_color)
 
-    canvas.alpha_composite(grid)
-    return canvas
+def draw_background_art(canvas: Image.Image, slide: dict) -> None:
+    """Add soft pastel backdrop shapes and a fading dot texture."""
+    accent = slide["accent"]
+
+    # Large, calm pastel shapes frame the headline without competing with it.
+    shapes = Image.new("RGBA", CANVAS_SIZE, (0, 0, 0, 0))
+    sd = ImageDraw.Draw(shapes)
+    sd.ellipse(
+        [px(395), px(-175), px(805), px(275)],
+        fill=PAPER + (105,),
+    )
+    sd.ellipse(
+        [px(-150), px(155), px(235), px(485)],
+        fill=SUN + (36,),
+    )
+    sd.ellipse(
+        [px(455), px(160), px(735), px(390)],
+        fill=blend(accent, PAPER, 0.45) + (70,),
+    )
+    sd.ellipse(
+        [px(22), px(292), px(180), px(412)],
+        fill=PAPER + (58,),
+    )
+    shapes = shapes.filter(ImageFilter.GaussianBlur(px(6)))
+    canvas.alpha_composite(shapes)
+
+    # Halftone dot cluster behind the headline, fading gently outwards.
+    dots = Image.new("RGBA", CANVAS_SIZE, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(dots)
+    cx, cy = 506.0, 164.0
+    radius = 270.0
+    spacing = 17.0
+    dot_r = 2.25
+    color = blend(INK, LEGACY_GREEN, 0.42)
+    y = cy - radius
+    while y <= cy + radius:
+        x = cx - radius
+        while x <= cx + radius:
+            dist = ((x - cx) ** 2 + ((y - cy) * 1.08) ** 2) ** 0.5
+            if dist <= radius:
+                strength = 1.0 - dist / radius
+                if strength > 0.08:
+                    alpha = int(round(98 * (strength ** 1.35)))
+                    draw.ellipse(
+                        [px(x - dot_r), px(y - dot_r), px(x + dot_r), px(y + dot_r)],
+                        fill=color + (alpha,),
+                    )
+            x += spacing
+        y += spacing
+    canvas.alpha_composite(dots)
 
 
 def draw_header(canvas: Image.Image, num: str, dark: bool) -> None:
@@ -384,16 +431,41 @@ def layout_title(tokens, size_css: float, max_width_css: float = TITLE_MAX_WIDTH
     def highlight_width(text: str) -> float:
         return text_width(font, text, tracking) + mark_extra
 
+    def join_group(words: list[str]) -> str:
+        """Join highlighted fragments, keeping hyphenated breaks tight."""
+        out = ""
+        for word in words:
+            if not out:
+                out = word
+            elif out.endswith("-"):
+                out += word
+            else:
+                out += " " + word
+        return out
+
+    def split_hyphen_word(word: str) -> list[str]:
+        """Split a word at hyphens into breakable fragments."""
+        parts = re.findall(r"[^-]+-|[^-]+$", word)
+        return parts or [word]
+
     def split_highlight_group(words: list[str]) -> list[str]:
-        """Split a sticker phrase at word boundaries only if it cannot fit."""
-        joined = " ".join(words)
+        """Split a sticker phrase at word boundaries or hyphens if needed."""
+        joined = join_group(words)
         if highlight_width(joined) <= max_width:
             return [joined]
 
+        # Long hyphenated words such as "Ereignis-Bezeichnungen" can wrap at
+        # their hyphen instead of forcing the whole headline to shrink.
+        expanded: list[str] = []
+        for word in words:
+            expanded.extend(split_hyphen_word(word))
+        words = expanded
+        joined = join_group(words)
+
         best = None
         for split_at in range(1, len(words)):
-            left = " ".join(words[:split_at])
-            right = " ".join(words[split_at:])
+            left = join_group(words[:split_at])
+            right = join_group(words[split_at:])
             left_w = highlight_width(left)
             right_w = highlight_width(right)
             if left_w <= max_width and right_w <= max_width:
@@ -405,7 +477,7 @@ def layout_title(tokens, size_css: float, max_width_css: float = TITLE_MAX_WIDTH
 
         prefix_len = 0
         for split_at in range(1, len(words) + 1):
-            if highlight_width(" ".join(words[:split_at])) <= max_width:
+            if highlight_width(join_group(words[:split_at])) <= max_width:
                 prefix_len = split_at
             else:
                 break
@@ -413,7 +485,7 @@ def layout_title(tokens, size_css: float, max_width_css: float = TITLE_MAX_WIDTH
             return [joined]
         if prefix_len >= len(words):
             return [joined]
-        return [" ".join(words[:prefix_len])] + split_highlight_group(words[prefix_len:])
+        return [join_group(words[:prefix_len])] + split_highlight_group(words[prefix_len:])
 
     # Group adjacent highlighted words into one sticker unit. Only split a
     # sticker phrase when it is wider than the available headline width.
@@ -755,21 +827,14 @@ def _find_content_top(raw_img: Image.Image) -> int:
     return int(round(h * 0.165))
 
 
-def _account_counters(locale: str, contacts: int, dates: int) -> str:
-    language = locale.split("-")[0]
-    if language == "de":
-        contacts_text = f"{contacts} Kontakt" if contacts == 1 else f"{contacts} Kontakte"
-        dates_text = f"{dates} Geburtstag" if dates == 1 else f"{dates} Geburtstage"
-    elif language == "fr":
-        contacts_text = f"{contacts} contact" if contacts == 1 else f"{contacts} contacts"
-        dates_text = f"{dates} anniversaire" if dates == 1 else f"{dates} anniversaires"
-    else:
-        contacts_text = f"{contacts} contact" if contacts == 1 else f"{contacts} contacts"
-        dates_text = f"{dates} birthday" if dates == 1 else f"{dates} birthdays"
-    return f"{contacts_text}, {dates_text}"
+def _account_counters(template: str, contacts: int, dates: int) -> str:
+    return (
+        template.replace("{CONTACTS}", str(contacts))
+        .replace("{BIRTHDAYS}", str(dates))
+    )
 
 
-def _overlay_accounts(raw_img: Image.Image, locale: str) -> Image.Image:
+def _overlay_accounts(raw_img: Image.Image, strings: dict) -> Image.Image:
     """Replace the empty Account Filter state with sample account rows."""
     img = raw_img.convert("RGBA")
     w, h = img.size
@@ -791,10 +856,15 @@ def _overlay_accounts(raw_img: Image.Image, locale: str) -> Image.Image:
     name_line = round(20 * density)
     counter_line = round(16 * density)
 
+    davx_title = strings.get("screenshot_account_davx_title", "DAVx5 address book")
+    counter_template = strings.get(
+        "screenshot_account_counters",
+        "{CONTACTS} contacts, {BIRTHDAYS} birthdays",
+    )
     rows = [
         {
             "icon": "account_davx.png",
-            "title": "DAVx5-Adressbuch",
+            "title": davx_title,
             "name": "davx5.example",
             "name_mosaic": True,
             "contacts": 193,
@@ -873,7 +943,7 @@ def _overlay_accounts(raw_img: Image.Image, locale: str) -> Image.Image:
                 anchor="ls",
             )
 
-        counters = _account_counters(locale, row["contacts"], row["dates"])
+        counters = _account_counters(counter_template, row["contacts"], row["dates"])
         counter_top = name_top + name_line
         draw.text(
             (text_x, _text_baseline(counter_top, counter_line, counter_font)),
@@ -1068,15 +1138,16 @@ def process_screenshot(
     title_data: dict,
     raw_root: Path,
     output_root: Path,
+    strings: Optional[dict] = None,
 ) -> Path:
     slide = SLIDE_STYLES.get(num, {"accent": MINT, "mark": SUN})
     dark = bool(slide.get("dark"))
 
     canvas = make_background(dark)
-    draw_header(canvas, num, dark)
+    draw_background_art(canvas, slide)
 
     raw_title = title_data.get("title") or f"Screenshot {num}"
-    draw_title(canvas, raw_title, slide, dark)
+    draw_title(canvas, raw_title, slide, False)
 
     raw_img = None
     if num != "03":
@@ -1084,7 +1155,7 @@ def process_screenshot(
         if raw_path:
             raw_img = Image.open(raw_path).convert("RGB")
             if num == "04":
-                raw_img = _overlay_accounts(raw_img, locale)
+                raw_img = _overlay_accounts(raw_img, strings or {})
         else:
             print(
                 f"! No raw screenshot found for {locale}/{num}.png — using placeholder screen",
@@ -1092,7 +1163,7 @@ def process_screenshot(
             )
             raw_img = make_placeholder_screen(num)
             if num == "04":
-                raw_img = _overlay_accounts(raw_img, locale)
+                raw_img = _overlay_accounts(raw_img, strings or {})
 
     draw_block(canvas, num, slide, dark)
     draw_phone(canvas, raw_img, num, slide, dark)
@@ -1107,7 +1178,7 @@ def process_screenshot(
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description="Render Almanac-style phone screenshots.")
+    parser = argparse.ArgumentParser(description="Render styled phone screenshots.")
     parser.add_argument(
         "--locales",
         nargs="+",
@@ -1132,18 +1203,26 @@ def main(argv=None) -> int:
         if args.raw_root
         else PROJECT_ROOT / "tmp" / "screenshots"
     )
+    english_file = get_screenshot_strings_path("en-US")
+    english_strings = parse_screenshot_strings(english_file)
 
     for locale in args.locales:
         print(f"Processing locale: {locale}")
         strings_file = get_screenshot_strings_path(locale)
+        locale_strings = parse_screenshot_strings(strings_file)
+        if not locale_strings:
+            print(
+                f"! No screenshot strings found in {strings_file}; using English strings",
+                file=sys.stderr,
+            )
+        strings = {**english_strings, **locale_strings}
         titles_data = parse_android_strings(strings_file)
         if not titles_data:
-            print(f"! No screenshot titles found in {strings_file}; using English strings", file=sys.stderr)
-            titles_data = parse_android_strings(get_screenshot_strings_path("en-US"))
+            titles_data = parse_android_strings(english_file)
 
         for num in SLIDE_NUMBERS:
             title_info = titles_data.get(num, {"title": f"Screenshot {num}", "highlight": ""})
-            process_screenshot(locale, num, title_info, raw_root, output_root)
+            process_screenshot(locale, num, title_info, raw_root, output_root, strings)
 
     return 0
 

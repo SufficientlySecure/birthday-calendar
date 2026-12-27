@@ -59,6 +59,9 @@ android {
         testFree {
             java.srcDirs = ['src/testFree/java']
         }
+        androidTest {
+            res.srcDirs += [rootProject.file('tools/screenshots/strings')]
+        }
     }
 
     buildTypes {

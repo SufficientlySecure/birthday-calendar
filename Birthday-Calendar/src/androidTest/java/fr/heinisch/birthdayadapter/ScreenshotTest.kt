@@ -177,11 +177,18 @@ class ScreenshotTest {
     }
 
     private fun customBirthdayAgeTitle(): String {
-        return when (testLocaleTag.substringBefore("-")) {
-            "de" -> "🎂 {NAME} wird heute {AGE}"
-            "fr" -> "🎂 {NAME} a {AGE} ans"
-            else -> "🎂 {NAME} turns {AGE} today"
+        return screenshotString("screenshot_sample_birthday_with_age")
+    }
+
+    private fun screenshotString(name: String): String {
+        val testContext = InstrumentationRegistry.getInstrumentation().context
+        val resId = testContext.resources.getIdentifier(name, "string", testContext.packageName)
+        if (resId == 0) {
+            throw AssertionError("Missing screenshot string $name")
         }
+        val configuration = Configuration(testContext.resources.configuration)
+        configuration.setLocale(Locale.forLanguageTag(testLocaleTag))
+        return testContext.createConfigurationContext(configuration).getString(resId)
     }
 
     private fun clickListItem(titleRes: Int) {

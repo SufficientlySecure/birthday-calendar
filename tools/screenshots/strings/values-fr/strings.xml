@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Titres pour les captures d'écran des stores (F-Droid / Google Play).
+  Textes pour les captures d'écran des stores (F-Droid / Google Play).
   Gérés dans Weblate comme composant Android String Resource séparé.
 
-  Entourez les mots ou expressions d'astérisques (*...*) pour appliquer
-  le surlignage dans le générateur de captures d'écran.
+  screenshot_title_* : titres. Entourez les mots ou expressions d'astérisques
+  (*...*) pour appliquer le surlignage dans le générateur de captures d'écran.
   Les marqueurs * doivent être conservés.
+  screenshot_sample_birthday_with_age : libellé d'exemple saisi dans la boîte de
+  dialogue de la capture 06 (variables : {NAME}, {AGE}).
+  screenshot_account_* : lignes d'exemple incrustées sur la capture 04
+  (variables dans screenshot_account_counters : {CONTACTS}, {BIRTHDAYS}).
 -->
 <resources>
     <string name="screenshot_title_01">Ajoutez les *anniversaires de vos contacts* à votre agenda.</string>
@@ -16,4 +20,7 @@
     <string name="screenshot_title_06">Personnalisez vos *libellés d\'évènements.*</string>
     <string name="screenshot_title_07">Repérez rapidement les *anniversaires marquants*.</string>
     <string name="screenshot_title_08">*Mode sombre* pris en charge.</string>
+    <string name="screenshot_sample_birthday_with_age">🎂 {NAME} a {AGE} ans</string>
+    <string name="screenshot_account_davx_title">Carnet d\'adresses DAVx5</string>
+    <string name="screenshot_account_counters">{CONTACTS} contacts, {BIRTHDAYS} anniversaires</string>
 </resources>
