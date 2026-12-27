@@ -55,6 +55,7 @@ class ScreenshotTest {
         val scenario = ActivityScenario.launch(BaseActivity::class.java)
         try {
             applyTestLocale(scenario)
+            resetEventTitlePreferences()
 
             // Screenshot 01: Main Screen
             waitForTab(R.string.tab_main)
@@ -168,6 +169,27 @@ class ScreenshotTest {
             .putBoolean(context.getString(R.string.pref_jubilee_enable_key), true)
             .putBoolean(context.getString(R.string.pref_name_format_key), false)
             .apply()
+    }
+
+    private fun resetEventTitlePreferences() {
+        // PreferenceManager stores XML defaults once in the first-launch locale.
+        // Reset all sample templates so each screenshot locale shows its own
+        // localized default labels (Geburtstag, anniversaire, ...).
+        val defaults = listOf(
+            R.string.pref_title_birthday_without_age_key to R.string.event_title_birthday_without_age,
+            R.string.pref_title_birthday_with_age_key to R.string.event_title_birthday_with_age,
+            R.string.pref_title_anniversary_without_age_key to R.string.event_title_anniversary_without_age,
+            R.string.pref_title_anniversary_with_age_key to R.string.event_title_anniversary_with_age,
+            R.string.pref_title_other_without_age_key to R.string.event_title_other_without_age,
+            R.string.pref_title_other_with_age_key to R.string.event_title_other_with_age,
+            R.string.pref_title_custom_without_age_key to R.string.event_title_custom_without_age,
+            R.string.pref_title_custom_with_age_key to R.string.event_title_custom_with_age,
+        )
+        val editor = PreferenceManager.getDefaultSharedPreferences(context).edit()
+        defaults.forEach { (keyRes, valueRes) ->
+            editor.putString(string(keyRes), string(valueRes))
+        }
+        editor.commit()
     }
 
     private fun setLightMode() {

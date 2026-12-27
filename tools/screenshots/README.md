@@ -92,7 +92,7 @@ The Python layout engine reads the file matching the requested locale and falls 
 ## 3. Toolchain Architecture
 
 * **UI Test Navigation:** [`Birthday-Calendar/src/androidTest/java/fr/heinisch/birthdayadapter/ScreenshotTest.kt`](../../Birthday-Calendar/src/androidTest/java/fr/heinisch/birthdayadapter/ScreenshotTest.kt)
-  Uses the Compose test API to switch tabs and scroll to the relevant preference sections. Applies the requested test locale via per-app locales, forces light mode for screenshots 01–07, switches to dark mode for screenshot 08 (main screen), and captures raw screenshots via `Screengrab.screenshot()`.
+  Uses the Compose test API to switch tabs and scroll to the relevant preference sections. Applies the requested test locale via per-app locales, resets the stored event-title templates to that locale's localized defaults, forces light mode for screenshots 01–07, switches to dark mode for screenshot 08 (main screen), and captures raw screenshots via `Screengrab.screenshot()`.
 * **Fastlane Pipeline:** [`fastlane/Fastfile`](../../fastlane/Fastfile)
   Orchestrates Gradle builds, locale switching on the device, and execution of the post-processor script. Screengrab writes raw captures to the gitignored `tmp/screenshots/<locale>/images/phoneScreenshots/` directory and clears previous raw captures before each run; only processed screenshots are written into `metadata/`.
 * **Layout Engine:** [`process_screenshots.py`](process_screenshots.py)
