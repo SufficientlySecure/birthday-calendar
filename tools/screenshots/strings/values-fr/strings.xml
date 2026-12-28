@@ -10,8 +10,7 @@
   dialogue de la capture 06 (variables : {NAME}, {AGE}).
   screenshot_account_* : lignes d'exemple incrustées sur la capture 04
   (variables dans screenshot_account_counters : {CONTACTS}, {BIRTHDAYS}).
--->
-<resources>
+--><resources>
     <string name="screenshot_title_01">Ajoutez les *anniversaires de vos contacts* à votre agenda.</string>
     <string name="screenshot_title_02">Suivez *tous les évènements* de vos contacts.</string>
     <string name="screenshot_title_03">*Compatible* avec toutes les applications de calendrier.</string>
@@ -20,7 +19,7 @@
     <string name="screenshot_title_06">Personnalisez vos *libellés d\'évènements.*</string>
     <string name="screenshot_title_07">Repérez rapidement les *anniversaires marquants*.</string>
     <string name="screenshot_title_08">*Mode sombre* pris en charge.</string>
-    <string name="screenshot_sample_birthday_with_age">🎂 {NAME} a {AGE} ans</string>
+    <string name="screenshot_sample_birthday_with_age">🎂 {NAME} a {AGE} ans aujourd\'hui</string>
     <string name="screenshot_account_davx_title">Carnet d\'adresses DAVx5</string>
     <string name="screenshot_account_counters">{CONTACTS} contacts, {BIRTHDAYS} anniversaires</string>
 </resources>
