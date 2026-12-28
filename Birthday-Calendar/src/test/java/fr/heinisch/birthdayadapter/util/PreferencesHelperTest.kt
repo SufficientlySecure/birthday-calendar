@@ -204,6 +204,14 @@ class PreferencesHelperTest {
         prefs.edit().putBoolean(context.getString(R.string.pref_name_format_key), true).commit()
         assertTrue(PreferencesHelper.getUseLastNameFirst(context))
 
+        assertFalse(PreferencesHelper.isJubileeEnabled(context))
+        prefs.edit().putBoolean(context.getString(R.string.pref_jubilee_enable_key), true).commit()
+        assertTrue(PreferencesHelper.isJubileeEnabled(context))
+
+        assertEquals("🎉", PreferencesHelper.getJubileeIcon(context))
+        prefs.edit().putString(context.getString(R.string.pref_jubilee_icon_key), "🎂").commit()
+        assertEquals("🎂", PreferencesHelper.getJubileeIcon(context))
+
         assertEquals(context.getString(R.string.pref_jubilee_years_def), PreferencesHelper.getJubileeYears(context))
         prefs.edit().putString(context.getString(R.string.pref_jubilee_years_key), "25, 50").commit()
         assertEquals("25, 50", PreferencesHelper.getJubileeYears(context))

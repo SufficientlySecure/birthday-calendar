@@ -1,0 +1,4 @@
+Eigenes Meilenstein-Symbol wählbar, Hervorhebung abschaltbar.
+App-Sprache festlegbar in den Systemeinstellungen (ab Android 13).
+Einträge ohne Titel erscheinen jetzt als "Sonstiges".
+Neue Übersetzungen: Portugiesisch und Schwedisch; größere Updates für Baskisch, Bulgarisch, Französisch, Griechisch, Katalanisch, Niederländisch, Russisch, Ungarisch und Vietnamesisch.

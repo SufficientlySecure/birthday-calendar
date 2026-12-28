@@ -883,9 +883,10 @@ public class BirthdayWorker extends Worker {
         String eventCustomLabel = null;
         if (eventType == ContactsContract.CommonDataKinds.Event.TYPE_CUSTOM) {
             eventCustomLabel = cursor.getString(eventCustomLabelColumn);
-            if (eventCustomLabel == null) {
-                // Fallback to OTHER if custom label is missing
+            if (TextUtils.isEmpty(eventCustomLabel) || eventCustomLabel.trim().isEmpty()) {
+                // Fallback to OTHER if custom label is missing or empty
                 effectiveEventType = ContactsContract.CommonDataKinds.Event.TYPE_OTHER;
+                eventCustomLabel = null;
             }
         }
 
@@ -1087,6 +1088,10 @@ public class BirthdayWorker extends Worker {
     }
 
     private String addJubileeIcon(Context context, String title, int age) {
+        if (!PreferencesHelper.isJubileeEnabled(context)) {
+            return title;
+        }
+
         if (jubileeYears == null) {
             // Always initialize the set to prevent NullPointerException
             jubileeYears = new HashSet<>();
@@ -1103,7 +1108,10 @@ public class BirthdayWorker extends Worker {
         }
 
         if (jubileeYears.contains(age)) {
-            return "\uD83C\uDF89 " + title;
+            String icon = PreferencesHelper.getJubileeIcon(context);
+            if (!TextUtils.isEmpty(icon)) {
+                return icon + " " + title;
+            }
         }
         return title;
     }

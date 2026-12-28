@@ -1,0 +1,32 @@
+Birthday Adapter bringt Geburtstage, Jubiläen und andere Ereignisse aus deinen Kontakten in deine Android-Kalender. Im Gegensatz zu anderen Apps erstellt er einen Systemkalender, sodass du alle Daten deiner Kontakte zusammen mit deinem Alltag in deiner Lieblings-Kalender-App anzeigen kannst.
+
+FUNKTIONEN
+* Adressbuch basierend: Speichere Geburtstage direkt in deinen Kontakten – keine manuell gepflegten Listen und keine doppelten Einträge.
+* Filterung: Wähle aus, welche Konten oder Kontaktgruppen du in deinem Kalender sehen möchtest.
+* Integration: Sieh die Geburtstage deiner Kontakte direkt in deiner Lieblings-Kalender-App – organisiert in einem eigenen Kalender, den du jederzeit einblenden, ausblenden oder zusammen mit deinem Alltag anzeigen kannst.
+* Altersanzeige: Das Alter wird automatisch zu jedem Ereignis hinzugefügt – so weißt du immer, welcher Meilenstein ansteht.
+* Mehr als Geburtstage: Synchronisiere beliebige selbst beschriftete Daten aus deinem Adressbuch – ideal, um Jubiläen deiner Kontakte oder die Geburtstage ihrer Kinder und Partner im Blick zu behalten.
+* Erinnerungen: Lege so viele Erinnerungen für deine Ereignisse fest, wie du benötigst.
+* Jubiläums-Markierungen: Große Meilensteine und runde Jubiläen auf einen Blick erkennen.
+* Anpassung: Passe Ereignistitel nach deinem Geschmack an und wähle, welche Ereignistypen eine Benachrichtigung auslösen sollen.
+* Personalisierung: Gestalte deinen Geburtstagskalender mit dem Farbwähler ganz nach deinem persönlichen Geschmack.
+* Hintergrund-Synchronisierung: Dein Kalender bleibt durch regelmäßige Aktualisierungen im Hintergrund synchron.
+
+PROBLEME
+Wenn du Probleme mit dieser App bemerkst, melde sie bitte auf der folgenden Website:
+https://github.com/SufficientlySecure/birthday-calendar/issues
+
+ÜBERSETZUNGEN
+Hilf mit, Birthday Adapter auf https://hosted.weblate.org/engage/birthday-adapter/ zu übersetzen.
+
+QUELLCODE
+https://github.com/SufficientlySecure/birthday-calendar
+
+LIZENZ
+GPLv3
+
+SCHLAGWÖRTER
+Geburtstagskalender, Birthday Adapter, Kalenderintegration, Geburtstage, Ereignisse, besondere Daten
+
+OPEN SOURCE ALTERNATIVE ZU
+EboBirthday, Birthdays, TKBirthdayReminder, Birthday Widget

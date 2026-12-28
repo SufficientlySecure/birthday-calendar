@@ -87,6 +87,7 @@ class BaseActivity : AppCompatActivity() {
     companion object {
         private const val VERSION_CODE_CUSTOM_PREFS_MIGRATION = 31306
         private const val VERSION_CODE_ONBOARDING_MIGRATION = 43
+        private const val VERSION_CODE_JUBILEE_MIGRATION = 40001
 
         private val REQUIRED_PERMISSIONS = arrayOf(
             Manifest.permission.GET_ACCOUNTS,
@@ -189,6 +190,9 @@ class BaseActivity : AppCompatActivity() {
                 if (lastSeenVersionCode < VERSION_CODE_ONBOARDING_MIGRATION) {
                     migrateOnboardingState(prefs)
                 }
+                if (lastSeenVersionCode > 0 && lastSeenVersionCode < VERSION_CODE_JUBILEE_MIGRATION) {
+                    migrateJubileeState(prefs)
+                }
                 prefs.edit {
                     putLong("last_seen_version_code", currentVersionCode)
                 }
@@ -219,6 +223,15 @@ class BaseActivity : AppCompatActivity() {
 
             val accountHelper = AccountHelper(this)
             AppExecutors.background.execute { accountHelper.addAccountAndSync() }
+        }
+    }
+
+    private fun migrateJubileeState(prefs: SharedPreferences) {
+        val key = getString(R.string.pref_jubilee_enable_key)
+        if (!prefs.contains(key) && isFullVersionUnlocked(this)) {
+            prefs.edit {
+                putBoolean(key, true)
+            }
         }
     }
 

@@ -1,0 +1,4 @@
+Icône personnalisée pour les anniversaires marquants, mise en évidence désactivable.
+Langue de l'app dans les réglages système (Android 13 et plus).
+Les entrées sans titre s'affichent comme « Autre évènement ».
+Portugais et suédois ajoutés ; mises à jour majeures pour le basque, le bulgare, le catalan, le français, le grec, le hongrois, le néerlandais, le russe et le vietnamien.

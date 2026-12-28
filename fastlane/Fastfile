@@ -1,0 +1,83 @@
+default_platform(:android)
+
+RAW_SCREENSHOT_DIRECTORY = "tmp/screenshots"
+DEFAULT_SCREENSHOT_LOCALES = ["de-DE", "en-US", "fr-FR"].freeze
+SCREENSHOT_SCRIPT = File.expand_path("../tools/screenshots/process_screenshots.py", __dir__)
+
+platform :android do
+  desc "Capture raw screenshots using screengrab and process them into framed & styled screenshots"
+  lane :screenshots do |options|
+    flavor = options[:flavor] || "full"
+    flavor_cap = flavor.capitalize
+    app_package = (flavor == "full") ? "org.birthdayadapter" : "fr.heinisch.birthdayadapter"
+    locales = if options[:locale]
+      options[:locale].to_s.split(",").map(&:strip).reject(&:empty?)
+    else
+      DEFAULT_SCREENSHOT_LOCALES
+    end
+    locales = DEFAULT_SCREENSHOT_LOCALES if locales.empty?
+
+    gradle(
+      task: "assemble",
+      flavor: flavor,
+      build_type: "debug"
+    )
+    gradle(
+      task: "assemble#{flavor_cap}DebugAndroidTest"
+    )
+    screengrab(
+      app_package_name: app_package,
+      app_apk_path: "Birthday-Calendar/build/outputs/apk/#{flavor}/debug/Birthday-Calendar-#{flavor}-debug.apk",
+      tests_apk_path: "Birthday-Calendar/build/outputs/apk/androidTest/#{flavor}/debug/Birthday-Calendar-#{flavor}-debug-androidTest.apk",
+      locales: locales,
+      output_directory: RAW_SCREENSHOT_DIRECTORY,
+      clear_previous_screenshots: locales.sort == DEFAULT_SCREENSHOT_LOCALES.sort,
+      use_timestamp_suffix: false,
+      use_tests_in_classes: ["fr.heinisch.birthdayadapter.ScreenshotTest"]
+    )
+    sh("python3 \"#{SCREENSHOT_SCRIPT}\" --locales #{locales.join(' ')}")
+  end
+
+  desc "Capture ONLY raw screenshots on the emulator (without post-processing)"
+  lane :capture do |options|
+    flavor = options[:flavor] || "full"
+    flavor_cap = flavor.capitalize
+    app_package = (flavor == "full") ? "org.birthdayadapter" : "fr.heinisch.birthdayadapter"
+    locales = if options[:locale]
+      options[:locale].to_s.split(",").map(&:strip).reject(&:empty?)
+    else
+      DEFAULT_SCREENSHOT_LOCALES
+    end
+    locales = DEFAULT_SCREENSHOT_LOCALES if locales.empty?
+
+    gradle(
+      task: "assemble",
+      flavor: flavor,
+      build_type: "debug"
+    )
+    gradle(
+      task: "assemble#{flavor_cap}DebugAndroidTest"
+    )
+    screengrab(
+      app_package_name: app_package,
+      app_apk_path: "Birthday-Calendar/build/outputs/apk/#{flavor}/debug/Birthday-Calendar-#{flavor}-debug.apk",
+      tests_apk_path: "Birthday-Calendar/build/outputs/apk/androidTest/#{flavor}/debug/Birthday-Calendar-#{flavor}-debug-androidTest.apk",
+      locales: locales,
+      output_directory: RAW_SCREENSHOT_DIRECTORY,
+      clear_previous_screenshots: locales.sort == DEFAULT_SCREENSHOT_LOCALES.sort,
+      use_timestamp_suffix: false,
+      use_tests_in_classes: ["fr.heinisch.birthdayadapter.ScreenshotTest"]
+    )
+  end
+
+  desc "Run only screenshot post-processing layout engine"
+  lane :process do |options|
+    locales = if options[:locale]
+      options[:locale].to_s.split(",").map(&:strip).reject(&:empty?)
+    else
+      DEFAULT_SCREENSHOT_LOCALES
+    end
+    locales = DEFAULT_SCREENSHOT_LOCALES if locales.empty?
+    sh("python3 \"#{SCREENSHOT_SCRIPT}\" --locales #{locales.join(' ')}")
+  end
+end

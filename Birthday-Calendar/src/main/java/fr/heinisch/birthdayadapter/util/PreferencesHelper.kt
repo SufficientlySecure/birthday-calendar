@@ -267,6 +267,24 @@ object PreferencesHelper {
     }
 
     @JvmStatic
+    fun isJubileeEnabled(context: Context): Boolean {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        return prefs.getBoolean(
+            context.getString(R.string.pref_jubilee_enable_key),
+            context.resources.getBoolean(R.bool.pref_jubilee_enable_def)
+        )
+    }
+
+    @JvmStatic
+    fun getJubileeIcon(context: Context): String {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        return prefs.getString(
+            context.getString(R.string.pref_jubilee_icon_key),
+            context.getString(R.string.pref_jubilee_icon_def)
+        ) ?: context.getString(R.string.pref_jubilee_icon_def)
+    }
+
+    @JvmStatic
     fun getJubileeYears(context: Context): String? {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         return prefs.getString(

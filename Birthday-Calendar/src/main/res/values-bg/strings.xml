@@ -100,7 +100,7 @@
     <string name="pref_title_summary_custom_without_age">Използвайте {NAME} или {FIRSTNAME} за името на контакта и {LABEL} за етикета по избор на повода.</string>
     <string name="pref_title_summary_custom_with_age">Използвайте {NAME} или {FIRSTNAME} за името на контакта, {LABEL} за етикета по избор на повода и {AGE} за възрастта.</string>
     <string name="pref_advanced_summary">Включване на разширените настройки</string>
-    <string name="pref_jubilee_years_title">Юбилейни годишнини</string>
+    <string name="pref_jubilee_years_title">Юбилейни дати</string>
     <string name="pref_jubilee_years_summary">Разделени със запетая специални годишнини.</string>
     <string name="pref_jubilee_years_dialog_message">Въведете разделени със запетая юбилейните годишнини.</string>
     <string name="pref_reminder_event_types_anniversary">Годишнини</string>
@@ -141,7 +141,7 @@
     <string name="pref_name_format_summary">Променя показването на името от „Име Фамилия“ на „Фамилия, Име“</string>
     <string name="summary_placeholder_firstname">Иван</string>
     <string name="summary_placeholder_lastname">Петров</string>
-    <string name="summary_placeholder_custom_label">Първа среща</string>
+    <string name="summary_placeholder_custom_label">раждането на Мия</string>
     <string name="next">Напред</string>
     <string name="finish">Готово</string>
     <string name="ignore">Пренебрегване</string>
@@ -181,4 +181,28 @@
     <string name="error_no_network">Няма връзка с интернет.</string>
     <string name="error_billing_unavailable">Магазинът Google Play е недостъпен. Опитайте по-късно.</string>
     <string name="error_acknowledge_failed">За да активирате покупката рестартирайте приложението.</string>
+    <string name="pref_jubilee_enable_summary">Добавете маркер за отбелязване на юбилейни дати (например 30, 40 или 50 години), за да ги разпознавате по-лесно в календара си.</string>
+    <string name="pref_jubilee_icon_title">Икона за юбилейни дати</string>
+    <string name="pref_jubilee_icon_dialog_message">Изберете или въведете икона/емоджи за юбилейните дати.</string>
+    <string name="pref_jubilee_enable_title">Отбелязване на юбилейните дати</string>
+    <string name="pref_jubilee_icon_custom_label">Персонализирана икона или емоджи</string>
+    <string name="pref_ignore_battery_optimizations_title">Разрешаване на работа във фонов режим</string>
+    <string name="pref_ignore_battery_optimizations_summary">Разрешете на приложението да работи във фонов режим и да се синхронизира редовно, без ограничения за използването на батерията.</string>
+    <string name="card_background_restriction_title">В момента Android ограничава приложението</string>
+    <string name="card_auto_revoke_action">Отваряне на настройките на приложението</string>
+    <string name="card_link_verification_title">Отваряне на контакти от календара</string>
+    <string name="card_link_verification_summary">За да отваряте контакт директно от събитието му в календара, разрешете на това приложение да обработва връзките към androidapp.birthdayadapter.org в настройките на устройството си. Това е само локален пряк път — нито вие, нито данните ви се свързват с интернет.</string>
+    <string name="card_no_contacts_data_title">Не са открити рождени дни</string>
+    <string name="card_no_contacts_data_summary">Приложението не съхранява рождени дни — то ги чете от приложението „Контакти“. Добавете датите към контактите си там, за да се показват и в календара ви.</string>
+    <string name="card_custom_events_title">Не само рождени дни</string>
+    <string name="card_custom_events_summary">Искате да следите и други важни дати? Отворете приложението „Контакти“ и добавете дата със собствено наименование (например „Рожден ден на детето“ или „Годишнина от постъпването на работа“). Тя също ще се синхронизира с календара ви.</string>
+    <string name="dismiss">Скриване</string>
+    <string name="contact_not_found">Контактът не е намерен</string>
+    <string name="no_calendar_app_found">Не е намерено приложение за календар</string>
+    <string name="no_app_found">Не е намерено приложение, с което това да се отвори</string>
+    <string name="reminder_already_exists">Това напомняне вече съществува</string>
+    <plurals name="reminder_days_before">
+        <item quantity="one">%d ден преди</item>
+        <item quantity="other">%d дни преди</item>
+    </plurals>
 </resources>

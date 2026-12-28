@@ -87,7 +87,12 @@
     <string name="pref_prefer_dd_slash_mm_summary">Bevorzuge DD/MM/YYYY gegenüber MM/DD/YYYY beim Verarbeiten von Datumsformaten</string>
     <string name="pref_advanced">Erweiterte Einstellungen</string>
     <string name="pref_advanced_summary">Aktiviere die erweiterten Einstellungen</string>
-    <string name="pref_jubilee_years_title">Jubiläen</string>
+    <string name="pref_jubilee_enable_title">Besondere Meilensteine hervorheben</string>
+    <string name="pref_jubilee_enable_summary">Fügt bei besonderen Meilensteinen (z. B. 30., 40., 50. Jahr) ein Symbol hinzu, um sie im Kalender hervorzuheben.</string>
+    <string name="pref_jubilee_icon_title">Meilenstein-Symbol</string>
+    <string name="pref_jubilee_icon_dialog_message">Wähle oder gib ein Symbol/Emoji für besondere Meilensteine ein.</string>
+    <string name="pref_jubilee_icon_custom_label">Eigenes Symbol oder Emoji</string>
+    <string name="pref_jubilee_years_title">Meilensteine</string>
     <string name="pref_jubilee_years_summary">Kommagetrennte Liste von Altersangaben, die hervorgehoben werden sollen.</string>
     <string name="pref_jubilee_years_dialog_message">Gib die hervorzuhebenden Altersangaben mit Kommas getrennt ein.</string>
     <string name="pref_reminder_event_types_birthday">Geburtstage</string>
@@ -144,7 +149,7 @@
     <string name="pref_name_format_summary">Formatiere Kalendereinträge \"Nachname, Vorname\" anstelle von \"Vorname Nachname\"</string>
     <string name="summary_placeholder_firstname">Erika</string>
     <string name="summary_placeholder_lastname">Mustermann</string>
-    <string name="summary_placeholder_custom_label">erster Kuss</string>
+    <string name="summary_placeholder_custom_label">Geburt von Kind Mia</string>
     <string name="next">Weiter</string>
     <string name="finish">Fertig</string>
     <string name="ignore">Ignorieren</string>
@@ -204,4 +209,5 @@
         <item quantity="one">%d Tag vorher</item>
         <item quantity="other">%d Tage vorher</item>
     </plurals>
+
 </resources>
