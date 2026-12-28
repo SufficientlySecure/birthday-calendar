@@ -114,7 +114,7 @@
     <string name="no_events_selected">Aucun</string>
     <string name="pref_name_format_title">Format Nom Prénom</string>
     <string name="pref_name_format_summary">Passe l’affichage des noms de « Prénom Nom » à « Nom, Prénom »</string>
-    <string name="pref_jubilee_years_title">Anniversaires jubilaires</string>
+    <string name="pref_jubilee_years_title">Dates clés</string>
     <string name="pref_jubilee_years_dialog_message">Saisis les années à mettre en avant (sépare par une virgule).</string>
     <string name="pref_reminder_event_types_anniversary">Date d\'anniversaires de mariage</string>
     <string name="pref_reminder_event_types_other">Autres événements</string>
@@ -173,7 +173,7 @@
     <string name="restart_onboarding">Redémarrer</string>
     <string name="summary_placeholder_firstname">Marie</string>
     <string name="summary_placeholder_lastname">Dupont</string>
-    <string name="summary_placeholder_custom_label">Premier rendez-vous</string>
+    <string name="summary_placeholder_custom_label">naissance de sa fille Mia</string>
     <string name="pref_jubilee_years_description">Événements pour ces âges seront mis en évidence par une icône spéciale. Saisissez une liste d\'années séparées par des virgules.</string>
     <string name="pref_additional_reminders_category">Rappels de groupe additionnels</string>
     <string name="pref_additional_reminders_group_title">Nom du groupe de contacts</string>
@@ -197,8 +197,13 @@
     <plurals name="reminder_days_before">
         <item quantity="one">%d jour avant</item>
         <item quantity="many">%d jours avant</item>
+        <item quantity="other">%d jours avant</item>
     </plurals>
     <string name="pref_ignore_battery_optimizations_summary">Autoriser l\'application à s\'exécuter en arrière-plan pour une synchronisation régulière sans restriction de batterie.</string>
     <string name="no_calendar_app_found">Aucune application de calendrier trouvée</string>
-
+    <string name="pref_jubilee_enable_summary">Ajoute un marqueur pour mettre en évidence les dates clés (ex. : 30e, 40e, 50e), afin de les repérer plus facilement dans votre agenda.</string>
+    <string name="pref_jubilee_icon_title">Icône de date clé</string>
+    <string name="pref_jubilee_icon_dialog_message">Sélectionne ou saisis une icône ou un émoji pour les dates clés.</string>
+    <string name="pref_jubilee_enable_title">Mettre en évidence les dates clés</string>
+    <string name="pref_jubilee_icon_custom_label">Icône ou émoji personnalisé</string>
 </resources>
