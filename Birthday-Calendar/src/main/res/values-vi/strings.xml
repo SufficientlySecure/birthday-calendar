@@ -160,5 +160,47 @@
     </plurals>
     <string name="premium_feat_sync_title">Đồng bộ hóa nền thường xuyên</string>
     <string name="next">Tiếp</string>
-    <string name="onboarding_intro_text">Ứng dụng này đồng bộ hóa ngày sinh nhật, ngày kỷ niệm và các sự kiện khác từ danh bạ của bạn trực tiếp vào lịch Android. Không giống như các ứng dụng khác, nó tích hợp liền mạch với lịch hệ thống của bạn, vì vậy bạn có thể xem tất cả các ngày quan trọng cùng với các sự kiện khác của mình.</string>
+    <string name="onboarding_intro_text">Ứng dụng này đưa ngày sinh, ngày kỷ niệm và các sự kiện khác từ danh bạ vào lịch Android của bạn. Khác với những ứng dụng khác, ứng dụng tạo một lịch riêng trong hệ thống, giúp bạn xem mọi ngày quan trọng của các liên hệ cùng với lịch trình hằng ngày trong ứng dụng lịch yêu thích.</string>
+    <string name="pref_enable_summary">Tạo sự kiện trên lịch từ ngày sinh của các liên hệ.</string>
+    <string name="pref_jubilee_enable_summary">Thêm dấu đánh dấu để làm nổi bật các mốc tuổi (ví dụ: 30, 40, 50 tuổi), giúp bạn dễ nhận ra chúng trên lịch.</string>
+    <string name="pref_jubilee_icon_title">Biểu tượng mốc tuổi</string>
+    <string name="pref_jubilee_icon_dialog_message">Chọn hoặc nhập biểu tượng/emoji cho các mốc tuổi.</string>
+    <string name="pref_jubilee_enable_title">Làm nổi bật các mốc tuổi</string>
+    <string name="pref_jubilee_icon_custom_label">Biểu tượng hoặc emoji tùy chỉnh</string>
+    <string name="pref_jubilee_years_title">Các mốc tuổi</string>
+    <string name="pref_jubilee_years_description">Sự kiện ở những độ tuổi này sẽ được làm nổi bật bằng một biểu tượng đặc biệt. Nhập các độ tuổi, phân tách bằng dấu phẩy.</string>
+    <string name="pref_disable_permission_monitoring_summary">Ngăn ứng dụng mất các quyền khi không được sử dụng trong thời gian dài. Tùy chọn này hữu ích nếu bạn chỉ sử dụng tính năng đồng bộ hóa nền.</string>
+    <string name="pref_ignore_battery_optimizations_title">Cho phép chạy trong nền</string>
+    <string name="pref_ignore_battery_optimizations_summary">Cho phép ứng dụng chạy nền để đồng bộ hóa định kỳ mà không bị giới hạn do chế độ tối ưu hóa pin.</string>
+    <string name="card_background_restriction_title">Android hiện đang hạn chế hoạt động của ứng dụng</string>
+    <string name="card_auto_revoke_action">Mở phần cài đặt ứng dụng</string>
+    <string name="card_link_verification_title">Mở liên hệ từ lịch</string>
+    <string name="card_link_verification_summary">Để mở liên hệ trực tiếp từ sự kiện trên lịch của họ, hãy cho phép ứng dụng này xử lý các liên kết androidapp.birthdayadapter.org trong phần cài đặt thiết bị. Đây chỉ là lối tắt cục bộ — bạn và dữ liệu của bạn không hề được kết nối với Internet.</string>
+    <string name="card_no_contacts_data_title">Không tìm thấy ngày sinh nào</string>
+    <string name="card_no_contacts_data_summary">Ứng dụng này không tự lưu ngày sinh mà đọc thông tin từ ứng dụng Danh bạ. Hãy thêm ngày sinh vào thông tin liên hệ trong ứng dụng đó để các ngày này được đưa vào lịch của bạn.</string>
+    <string name="card_custom_events_title">Không chỉ có sinh nhật</string>
+    <string name="card_custom_events_summary">Bạn muốn theo dõi những ngày đặc biệt khác? Hãy mở ứng dụng Danh bạ, thêm ngày kèm nhãn tùy ý (ví dụ: \"Sinh nhật của con\" hoặc \"Kỷ niệm ngày vào làm\"), ngày đó cũng sẽ được đồng bộ hóa với lịch của bạn.</string>
+    <string name="dismiss">Đóng</string>
+    <string name="pref_additional_reminders_group_description">Chọn một nhóm liên hệ để nhận lời nhắc bổ sung, chẳng hạn như những người cần được gửi quà sớm. Hãy đảm bảo các liên hệ bạn chọn thuộc nhóm đó.</string>
+    <string name="item_color_content_description">Chỉ báo màu của lịch</string>
+    <plurals name="contacts_count">
+        <item quantity="one">%d liên hệ</item>
+        <item quantity="many">%d contactes</item>
+        <item quantity="other">%d liên hệ</item>
+    </plurals>
+    <string name="error_no_network">Không có kết nối Internet. Vui lòng kiểm tra kết nối.</string>
+    <string name="error_billing_unavailable">Google Play hiện không khả dụng. Vui lòng thử lại sau.</string>
+    <string name="error_acknowledge_failed">Vui lòng khởi động lại ứng dụng để kích hoạt giao dịch mua.</string>
+    <string name="onboarding_finish_text_fossify_calendar">Để xem ngày sinh trong Fossify Calendar, hãy mở phần cài đặt và đảm bảo tùy chọn \'Bật đồng bộ hóa CalDAV\' đang được bật. Sau đó, chọn \'Quản lý lịch đã đồng bộ hóa\' và đảm bảo \'Birthday Adapter\' cũng được bật.</string>
+    <string name="summary_placeholder_custom_label">Ngày sinh của bé Mia</string>
+    <string name="contact_not_found">Không tìm thấy liên hệ</string>
+    <string name="no_calendar_app_found">Không tìm thấy ứng dụng lịch</string>
+    <string name="no_app_found">Không tìm thấy ứng dụng để mở mục này</string>
+    <string name="reminder_already_exists">Lời nhắc này đã tồn tại</string>
+    <plurals name="reminder_days_before">
+        <item quantity="one">Trước %d ngày</item>
+        <item quantity="few">%d дня до</item>
+        <item quantity="many">%d дней до</item>
+        <item quantity="other">Trước %d ngày</item>
+    </plurals>
 </resources>
