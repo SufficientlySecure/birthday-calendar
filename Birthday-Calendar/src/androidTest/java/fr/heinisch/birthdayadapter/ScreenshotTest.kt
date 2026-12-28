@@ -24,6 +24,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.core.os.LocaleListCompat
 import androidx.preference.PreferenceManager
 import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import fr.heinisch.birthdayadapter.ui.BaseActivity
@@ -101,6 +102,8 @@ class ScreenshotTest {
             composeTestRule.onNode(hasSetTextAction())
                 .performTextReplacement(customBirthdayAgeTitle())
             composeTestRule.waitForIdle()
+            Espresso.closeSoftKeyboard()
+            composeTestRule.waitForIdle()
             Thread.sleep(400)
             Screengrab.screenshot("06")
             // Cancel so the edited title is not persisted to other screenshots.
@@ -112,11 +115,13 @@ class ScreenshotTest {
                 R.string.pref_jubilee_enable_title,
                 desiredTop = { containerTop, containerHeight, screenHeight ->
                     // boundsInRoot is relative to the fragment ComposeView, which
-                    // starts below the header + tab bar. Convert the desired
-                    // full-screen Y (matching FOCUS_CARD_BOX in the generator)
-                    // into fragment-root coordinates.
+                    // starts below the header + tab bar. The focus card starts at
+                    // ~0.4533 of the screen; the title row sits ~0.025 below its
+                    // top divider. Convert that full-screen Y into fragment-root
+                    // coordinates so longer localized text below does not leave
+                    // the card at a different scroll position.
                     val contentTopOnScreen = screenHeight - containerHeight
-                    screenHeight * 0.4533f - contentTopOnScreen + containerTop
+                    screenHeight * 0.4783f - contentTopOnScreen + containerTop
                 },
             )
             Thread.sleep(800)
@@ -161,6 +166,13 @@ class ScreenshotTest {
             runCatching {
                 runShellCommand("pm grant $packageName $permission")
             }
+        }
+
+        // Avoid the Gboard "Write in text fields" floating toolbar and the
+        // soft keyboard leaking into screenshot 06.
+        runCatching {
+            runShellCommand("settings put secure stylus_handwriting_enabled 0")
+            runShellCommand("settings put secure show_ime_with_hard_keyboard 0")
         }
 
         PreferenceManager.getDefaultSharedPreferences(context).edit()

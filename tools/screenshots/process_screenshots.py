@@ -95,13 +95,17 @@ FRAME_SCREEN_Y = 28
 FRAME_SCREEN_W = 540
 FRAME_SCREEN_RADIUS = 30
 
+# Extra pixels below the final canvas to keep the rotated phone and backdrop
+# flush with the bottom edge instead of exposing a wedge of background.
+PHONE_BLEED = 12.0
+
 TOOL_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = TOOL_DIR.parent.parent
 METADATA_DIR = PROJECT_ROOT / "metadata"
 ASSET_DIR = TOOL_DIR / "assets"
 
 # Screenshot 07 focus card, as fractions of the raw 540x1200 screen image.
-# Matches the milestone card in the Preferences screen (three rows).
+# Used as a fallback if the milestone card dividers cannot be detected.
 FOCUS_CARD_BOX = (0.0074, 0.4533, 0.9907, 0.7158)
 
 
@@ -702,7 +706,8 @@ def draw_block(canvas: Image.Image, num: str, slide: dict, dark: bool) -> None:
     if slide.get("collage"):
         left, width, angle_css = 16.0, 596.0, -0.6
 
-    layer = Image.new("RGBA", CANVAS_SIZE, (0, 0, 0, 0))
+    bleed = px(PHONE_BLEED)
+    layer = Image.new("RGBA", (CANVAS_SIZE[0], CANVAS_SIZE[1] + bleed), (0, 0, 0, 0))
     draw = ImageDraw.Draw(layer)
     draw.rounded_rectangle(
         [
@@ -724,7 +729,9 @@ def draw_block(canvas: Image.Image, num: str, slide: dict, dark: bool) -> None:
     pivot = (px(left + width / 2), px(top))
     # CSS rotate(angle) is clockwise; PIL positive is counter-clockwise.
     rotated = layer.rotate(-angle_css, resample=Image.Resampling.BICUBIC, center=pivot)
-    canvas.alpha_composite(rotated)
+    canvas.alpha_composite(
+        rotated.crop((0, 0, CANVAS_SIZE[0], CANVAS_SIZE[1]))
+    )
 
 
 def load_frame_asset() -> Image.Image:
@@ -735,12 +742,79 @@ def load_frame_asset() -> Image.Image:
         raise RuntimeError(f"Missing phone frame asset: {frame_path}") from exc
 
 
+def _detect_focus_card_box(img: Image.Image) -> tuple[int, int, int, int]:
+    """Locate the milestone card between its two full-width divider lines.
+
+    The card's vertical position depends on how many lines the localized text
+    below it wraps to, so a fixed fraction does not line up for every locale.
+    """
+    w, h = img.size
+    bg = img.getpixel((10, int(h * 0.3)))
+
+    candidate_rows = []
+    step = max(1, w // 240)
+    for y in range(int(h * 0.25), int(h * 0.85)):
+        non_bg = 0
+        total = 0
+        for x in range(0, w, step):
+            pixel = img.getpixel((x, y))
+            total += 1
+            if max(abs(pixel[i] - bg[i]) for i in range(3)) > 8:
+                non_bg += 1
+        if total and non_bg / total > 0.9:
+            candidate_rows.append(y)
+
+    groups = []
+    if candidate_rows:
+        start = prev = candidate_rows[0]
+        for y in candidate_rows[1:]:
+            if y == prev + 1:
+                prev = y
+            else:
+                groups.append((start, prev))
+                start = prev = y
+        groups.append((start, prev))
+    max_line_height = max(3, int(h * 0.01))
+    groups = [g for g in groups if g[1] - g[0] + 1 <= max_line_height]
+
+    fallback_top = FOCUS_CARD_BOX[1]
+    fallback_bottom = FOCUS_CARD_BOX[3]
+    best = None
+    for i in range(len(groups)):
+        for j in range(i + 1, len(groups)):
+            top = groups[i][0]
+            bottom = groups[j][0]
+            gap = (bottom - top) / h
+            if gap < 0.15 or gap > 0.45:
+                continue
+            score = abs(top / h - fallback_top) + abs(bottom / h - fallback_bottom)
+            if best is None or score < best[0]:
+                best = (score, top, bottom)
+
+    if best is not None and best[0] < 0.12:
+        _, top, bottom = best
+        top_inset = int(round(h * 0.0018))
+        bottom_inset = int(round(h * 0.0054))
+        return (
+            int(w * FOCUS_CARD_BOX[0]),
+            max(0, top - top_inset),
+            int(w * FOCUS_CARD_BOX[2]),
+            min(h, bottom - bottom_inset),
+        )
+
+    return (
+        int(w * FOCUS_CARD_BOX[0]),
+        int(h * FOCUS_CARD_BOX[1]),
+        int(w * FOCUS_CARD_BOX[2]),
+        int(h * FOCUS_CARD_BOX[3]),
+    )
+
+
 def apply_focus_treatment(screen_img: Image.Image) -> Image.Image:
     """Blur/desaturate content below the tabs except the milestone card."""
     img = screen_img.convert("RGB")
     w, h = img.size
-    x0, y0, x1, y1 = FOCUS_CARD_BOX
-    box = (int(w * x0), int(h * y0), int(w * x1), int(h * y1))
+    box = _detect_focus_card_box(img)
     radius = px(18)
 
     # Blur only the scrolling content below the app bar / tab row.
@@ -1063,6 +1137,18 @@ def build_phone_layer(raw_img: Image.Image, height_css: float, dark: bool, focus
     return combined
 
 
+def _extend_bottom(img: Image.Image, extra_px: int) -> Image.Image:
+    """Repeat the last row so the rotated phone continues past the canvas edge."""
+    if extra_px <= 0:
+        return img
+    extended = Image.new("RGBA", (img.width, img.height + extra_px), (0, 0, 0, 0))
+    extended.alpha_composite(img, (0, 0))
+    last_row = img.crop((0, img.height - 1, img.width, img.height))
+    for y in range(img.height, img.height + extra_px):
+        extended.paste(last_row, (0, y))
+    return extended
+
+
 def draw_phone(
     canvas: Image.Image,
     raw_img: Optional[Image.Image],
@@ -1079,15 +1165,18 @@ def draw_phone(
     else:
         phone = build_phone_layer(raw_img, height_css, dark, focus=(num == "07"))
 
-    layer = Image.new("RGBA", CANVAS_SIZE, (0, 0, 0, 0))
+    bleed = px(PHONE_BLEED)
+    phone = _extend_bottom(phone, bleed)
+    layer = Image.new("RGBA", (CANVAS_SIZE[0], CANVAS_SIZE[1] + bleed), (0, 0, 0, 0))
     x = int(round(CANVAS_SIZE[0] / 2 - phone.width / 2))
-    y = CANVAS_SIZE[1] - phone.height
+    # Keep the original visible top position; only extend below the canvas.
+    y = CANVAS_SIZE[1] - (phone.height - bleed)
     layer.alpha_composite(phone, (x, y))
 
-    # Rotate around the bottom centre (CSS transform-origin: 50% 100%)
+    # Rotate around the original bottom centre (CSS transform-origin: 50% 100%)
     pivot = (CANVAS_SIZE[0] / 2, CANVAS_SIZE[1])
     rotated = layer.rotate(-angle_css, resample=Image.Resampling.BICUBIC, center=pivot)
-    canvas.alpha_composite(rotated)
+    canvas.alpha_composite(rotated.crop((0, 0, CANVAS_SIZE[0], CANVAS_SIZE[1])))
 
 
 # --------------------------------------------------------------------------

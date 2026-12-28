@@ -1,3 +1,11 @@
+4.1
+* Explain jubilee icon, make it customizable and optional
+* Add translations: Portuguese and Swedish, major updates for Basque, Bulgarian, Catalan, Dutch, French, Greek, Hungarian, Russian and Vietnamese
+* Allow Android to set the language for this app
+* Docs: Modernize website and screenshots, make descriptions translatable
+* Introduce screenshot toolchain
+- Fallback to other type if a custom date does not have a title
+
 4.0
 * Modernize user interface with Material 3 design
 * Show hints when no dates are found, only basic birthdays are synced or app-link is not set.

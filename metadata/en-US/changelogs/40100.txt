@@ -1,0 +1,4 @@
+Pick your own milestone icon, or turn highlighting off.
+Per-app language selection in Android settings (Android 13+).
+Untitled entries now fall back to "Other".
+Portuguese and Swedish added; major updates for Basque, Bulgarian, Catalan, Dutch, French, Greek, Hungarian, Russian and Vietnamese.
