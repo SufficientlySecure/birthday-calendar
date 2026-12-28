@@ -13,8 +13,8 @@ android {
     defaultConfig {
         minSdk 28
         targetSdk 37
-        versionCode = 40000
-        versionName = "4.0"
+        versionCode = 40100
+        versionName = "4.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
         // Fall back to "unknown" outside a git checkout (e.g. F-Droid source tarballs) or
