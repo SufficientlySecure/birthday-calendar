@@ -19,7 +19,7 @@
     <string name="screenshot_title_05">Füge *Erinnerungen* hinzu, so viele wie nötig.</string>
     <string name="screenshot_title_06">Passe deine *Ereignis-Bezeichnungen* an.</string>
     <string name="screenshot_title_07">Erkenne *besondere Geburtstage* sofort.</string>
-    <string name="screenshot_title_08">Unterstützt *Dark Mode.*</string>
+    <string name="screenshot_title_08">*Deine Daten* bleiben auf deinem Gerät.</string>
     <string name="screenshot_sample_birthday_with_age">🎂 {NAME} wird heute {AGE}</string>
     <string name="screenshot_account_davx_title">DAVx5-Adressbuch</string>
     <string name="screenshot_account_counters">{CONTACTS} Kontakte, {BIRTHDAYS} Geburtstage</string>

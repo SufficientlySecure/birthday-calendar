@@ -18,7 +18,7 @@
     <string name="screenshot_title_05">Ajoutez *des rappels,* autant que nécessaire.</string>
     <string name="screenshot_title_06">Personnalisez vos *libellés d\'évènements.*</string>
     <string name="screenshot_title_07">Repérez rapidement les *anniversaires marquants*.</string>
-    <string name="screenshot_title_08">*Mode sombre* pris en charge.</string>
+    <string name="screenshot_title_08">*Vos données* restent sur votre appareil.</string>
     <string name="screenshot_sample_birthday_with_age">🎂 {NAME} a {AGE} ans aujourd\'hui</string>
     <string name="screenshot_account_davx_title">Carnet d\'adresses DAVx5</string>
     <string name="screenshot_account_counters">{CONTACTS} contacts, {BIRTHDAYS} anniversaires</string>

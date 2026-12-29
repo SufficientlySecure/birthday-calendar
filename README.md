@@ -44,7 +44,7 @@ can see all your important dates alongside your other events.
     </th>
     <th>
         <a href="metadata/en-US/images/phoneScreenshots/08.png" target="_blank">
-        <img src='metadata/en-US/images/phoneScreenshots/08.png' width='200px' alt='dark mode supported' /> </a>
+        <img src='metadata/en-US/images/phoneScreenshots/08.png' width='200px' alt='your data stays on your device' /> </a>
     </th>
   </tr>
 </table>

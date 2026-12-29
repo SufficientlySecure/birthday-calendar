@@ -2,9 +2,12 @@ package fr.heinisch.birthdayadapter
 
 import android.Manifest
 import android.app.Activity
+import android.content.ContentUris
+import android.content.ContentValues
 import android.content.Context
 import android.content.res.Configuration
 import android.os.ParcelFileDescriptor
+import android.provider.ContactsContract
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
@@ -47,11 +50,21 @@ class ScreenshotTest {
     private val testLocaleTag: String
         get() = InstrumentationRegistry.getArguments().getString("testLocale") ?: "en-US"
 
+    private var sampleRawContactId: Long? = null
+
+    private companion object {
+        const val SAMPLE_CONTACT_NAME = "Birthday Adapter Screenshot"
+        const val SAMPLE_CONTACT_BIRTHDAY = "1990-06-15"
+    }
+
     @Test
     fun testTakeScreenshots() {
         prepareAppState()
         Screengrab.setLocale(testLocaleTag)
         setLightMode()
+        // Screenshot 01 should show the regular setup steps, so seed one contact
+        // with a birthday before launching the app.
+        createSampleContact()
 
         val scenario = ActivityScenario.launch(BaseActivity::class.java)
         try {
@@ -63,8 +76,11 @@ class ScreenshotTest {
             Thread.sleep(1200)
             Screengrab.screenshot("01")
 
-            // Screenshot 02: Preferences scrolled to the full list of event labels
+            // All Preferences screenshots are taken in one go to avoid switching
+            // back to the Preferences tab between captures.
             clickTab(R.string.tab_preferences)
+
+            // Screenshot 02: Preferences scrolled to the full list of event labels
             scrollSection(
                 R.string.pref_title_birthday_without_age,
                 desiredTop = { containerTop, containerHeight, _ ->
@@ -74,13 +90,7 @@ class ScreenshotTest {
             Thread.sleep(800)
             Screengrab.screenshot("02")
 
-            // Screenshot 04: Accounts Filter (account rows are overlaid by the generator)
-            clickTab(R.string.tab_accounts)
-            Thread.sleep(800)
-            Screengrab.screenshot("04")
-
             // Screenshot 05: Preferences scrolled to the reminders section
-            clickTab(R.string.tab_preferences)
             scrollSection(
                 R.string.pref_reminders,
                 desiredTop = { containerTop, containerHeight, _ ->
@@ -110,7 +120,6 @@ class ScreenshotTest {
             clickDialogButton(android.R.string.cancel)
 
             // Screenshot 07: Preferences scrolled to the Milestone / Jubilee section
-            clickTab(R.string.tab_preferences)
             scrollSection(
                 R.string.pref_jubilee_enable_title,
                 desiredTop = { containerTop, containerHeight, screenHeight ->
@@ -127,12 +136,22 @@ class ScreenshotTest {
             Thread.sleep(800)
             Screengrab.screenshot("07")
 
-            // Screenshot 08: Main Screen, in dark mode
+            // Screenshot 04: Accounts Filter (account rows are overlaid by the generator)
+            clickTab(R.string.tab_accounts)
+            Thread.sleep(800)
+            Screengrab.screenshot("04")
+
+            // Screenshot 08: Main Screen, in dark mode. Remove the sample contact
+            // first so the "No birthdays found" card (which explains that dates are
+            // read locally from the Contacts app) is visible again.
+            deleteSampleContact()
             switchToDarkMode(scenario)
             clickTab(R.string.tab_main)
+            waitForNode(hasText(string(R.string.card_no_contacts_data_title)))
             Thread.sleep(1200)
             Screengrab.screenshot("08")
         } finally {
+            runCatching { deleteSampleContact() }
             scenario.close()
             InstrumentationRegistry.getInstrumentation().runOnMainSync {
                 AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
@@ -160,6 +179,7 @@ class ScreenshotTest {
         listOf(
             Manifest.permission.GET_ACCOUNTS,
             Manifest.permission.READ_CONTACTS,
+            Manifest.permission.WRITE_CONTACTS,
             Manifest.permission.READ_CALENDAR,
             Manifest.permission.WRITE_CALENDAR,
         ).forEach { permission ->
@@ -177,6 +197,7 @@ class ScreenshotTest {
 
         PreferenceManager.getDefaultSharedPreferences(context).edit()
             .putBoolean("has_seen_onboarding", true)
+            .putBoolean("dismissed_custom_events_tip", true)
             .putBoolean(context.getString(R.string.pref_title_enable_key), true)
             .putBoolean(context.getString(R.string.pref_jubilee_enable_key), true)
             .putBoolean(context.getString(R.string.pref_name_format_key), false)
@@ -208,6 +229,78 @@ class ScreenshotTest {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
         }
+    }
+
+    private fun createSampleContact() {
+        deleteSampleContact()
+        val resolver = context.contentResolver
+        val rawContactUri = resolver.insert(
+            ContactsContract.RawContacts.CONTENT_URI,
+            ContentValues().apply {
+                putNull(ContactsContract.RawContacts.ACCOUNT_NAME)
+                putNull(ContactsContract.RawContacts.ACCOUNT_TYPE)
+            },
+        ) ?: throw AssertionError("Could not create sample contact")
+        val rawContactId = ContentUris.parseId(rawContactUri)
+        sampleRawContactId = rawContactId
+
+        resolver.insert(
+            ContactsContract.Data.CONTENT_URI,
+            ContentValues().apply {
+                put(ContactsContract.Data.RAW_CONTACT_ID, rawContactId)
+                put(
+                    ContactsContract.Data.MIMETYPE,
+                    ContactsContract.CommonDataKinds.StructuredName.CONTENT_ITEM_TYPE,
+                )
+                put(ContactsContract.CommonDataKinds.StructuredName.DISPLAY_NAME, SAMPLE_CONTACT_NAME)
+            },
+        )
+        resolver.insert(
+            ContactsContract.Data.CONTENT_URI,
+            ContentValues().apply {
+                put(ContactsContract.Data.RAW_CONTACT_ID, rawContactId)
+                put(ContactsContract.Data.MIMETYPE, ContactsContract.CommonDataKinds.Event.CONTENT_ITEM_TYPE)
+                put(
+                    ContactsContract.CommonDataKinds.Event.TYPE,
+                    ContactsContract.CommonDataKinds.Event.TYPE_BIRTHDAY,
+                )
+                put(ContactsContract.CommonDataKinds.Event.START_DATE, SAMPLE_CONTACT_BIRTHDAY)
+            },
+        )
+        Thread.sleep(300)
+    }
+
+    private fun deleteSampleContact() {
+        val resolver = context.contentResolver
+        sampleRawContactId?.let { rawContactId ->
+            resolver.delete(
+                ContactsContract.RawContacts.CONTENT_URI,
+                "${ContactsContract.RawContacts._ID} = ?",
+                arrayOf(rawContactId.toString()),
+            )
+            sampleRawContactId = null
+        }
+        // Also remove leftovers from an interrupted run with the same sample name.
+        val contactIds = mutableListOf<Long>()
+        resolver.query(
+            ContactsContract.Contacts.CONTENT_URI,
+            arrayOf(ContactsContract.Contacts._ID),
+            "${ContactsContract.Contacts.DISPLAY_NAME} = ?",
+            arrayOf(SAMPLE_CONTACT_NAME),
+            null,
+        )?.use { cursor ->
+            while (cursor.moveToNext()) {
+                contactIds.add(cursor.getLong(0))
+            }
+        }
+        contactIds.forEach { contactId ->
+            resolver.delete(
+                ContactsContract.RawContacts.CONTENT_URI,
+                "${ContactsContract.RawContacts.CONTACT_ID} = ?",
+                arrayOf(contactId.toString()),
+            )
+        }
+        Thread.sleep(200)
     }
 
     private fun customBirthdayAgeTitle(): String {
@@ -321,6 +414,11 @@ class ScreenshotTest {
 
     private fun clickTab(tabRes: Int) {
         val label = string(tabRes)
+        val selectedMatcher = hasText(label) and isSelected()
+        if (composeTestRule.onAllNodes(selectedMatcher).fetchSemanticsNodes().isNotEmpty()) {
+            return
+        }
+
         val matcher = hasText(label) and hasClickAction()
         waitForNode(matcher)
 
@@ -330,7 +428,7 @@ class ScreenshotTest {
         tab.performClick()
 
         composeTestRule.waitUntil(5_000L) {
-            composeTestRule.onAllNodes(hasText(label) and isSelected())
+            composeTestRule.onAllNodes(selectedMatcher)
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
