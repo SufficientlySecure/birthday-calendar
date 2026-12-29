@@ -21,6 +21,7 @@
 
 package fr.heinisch.birthdayadapter.ui
 
+import android.content.SharedPreferences
 import android.graphics.Typeface
 import android.os.Bundle
 import android.text.Spanned
@@ -41,7 +42,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
@@ -63,6 +68,7 @@ import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
 import androidx.core.text.HtmlCompat
 import androidx.fragment.app.Fragment
+import androidx.preference.PreferenceManager
 import fr.heinisch.birthdayadapter.R
 import fr.heinisch.birthdayadapter.util.VersionHelper
 
@@ -89,10 +95,37 @@ class HelpFragment : Fragment() {
     }
 }
 
+/**
+ * Observes the full version purchase state so the help page switches to the full version
+ * content immediately after a purchase, without requiring an app restart.
+ */
+@Composable
+private fun rememberFullVersionUnlocked(): Boolean {
+    val context = LocalContext.current
+    var isFullVersion by remember(context) {
+        mutableStateOf(VersionHelper.isFullVersionUnlocked(context))
+    }
+
+    DisposableEffect(context) {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == VersionHelper.PREF_FULL_VERSION_PURCHASED) {
+                isFullVersion = VersionHelper.isFullVersionUnlocked(context)
+            }
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose {
+            prefs.unregisterOnSharedPreferenceChangeListener(listener)
+        }
+    }
+
+    return isFullVersion
+}
+
 @Composable
 fun HelpScreen(
     modifier: Modifier = Modifier,
-    isFullVersion: Boolean = VersionHelper.isFullVersionUnlocked(LocalContext.current)
+    isFullVersion: Boolean = rememberFullVersionUnlocked()
 ) {
     val resources = LocalResources.current
     val htmlText = remember(resources, isFullVersion) {
