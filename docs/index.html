@@ -130,36 +130,60 @@
             </ul>
           </div>
 
-          <div class="hero-stage">
+          <div class="hero-stage" data-lightbox-group>
             <div class="hero-stage__glow" aria-hidden="true"></div>
             <div class="hero-stage__ring" aria-hidden="true"></div>
             <div class="hero-stage__dots" aria-hidden="true"></div>
 
             <figure class="hero-shot hero-shot--left">
-              <img
-                src="https://raw.githubusercontent.com/SufficientlySecure/birthday-calendar/main/metadata/en-US/images/phoneScreenshots/01.png"
-                width="652"
-                height="1382"
-                alt="Birthday Adapter setup screen with steps to enable the app"
-                fetchpriority="high"
-              />
+              <button class="hero-shot__button" type="button" data-shot data-caption="Simple setup" aria-label="Open screenshot: Simple setup">
+                <img
+                  src="https://raw.githubusercontent.com/SufficientlySecure/birthday-calendar/main/metadata/en-US/images/phoneScreenshots/01.png"
+                  width="652"
+                  height="1382"
+                  alt="Birthday Adapter setup screen with steps to enable the app"
+                  fetchpriority="high"
+                />
+                <span class="hero-shot__zoom" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="6.5" />
+                    <path d="m16 16 4.5 4.5M11 8.5v5M8.5 11h5" />
+                  </svg>
+                </span>
+              </button>
             </figure>
             <figure class="hero-shot hero-shot--center">
-              <img
-                src="https://raw.githubusercontent.com/SufficientlySecure/birthday-calendar/main/metadata/en-US/images/phoneScreenshots/03.png"
-                width="652"
-                height="1382"
-                alt="Birthday Adapter events shown in three different Android calendar apps"
-                fetchpriority="high"
-              />
+              <button class="hero-shot__button" type="button" data-shot data-caption="Works with your calendar" aria-label="Open screenshot: Works with your calendar">
+                <img
+                  src="https://raw.githubusercontent.com/SufficientlySecure/birthday-calendar/main/metadata/en-US/images/phoneScreenshots/03.png"
+                  width="652"
+                  height="1382"
+                  alt="Birthday Adapter events shown in three different Android calendar apps"
+                  fetchpriority="high"
+                />
+                <span class="hero-shot__zoom" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="6.5" />
+                    <path d="m16 16 4.5 4.5M11 8.5v5M8.5 11h5" />
+                  </svg>
+                </span>
+              </button>
             </figure>
             <figure class="hero-shot hero-shot--right">
-              <img
-                src="https://raw.githubusercontent.com/SufficientlySecure/birthday-calendar/main/metadata/en-US/images/phoneScreenshots/04.png"
-                width="652"
-                height="1382"
-                alt="Birthday Adapter filters birthdays and events by account and contact group"
-              />
+              <button class="hero-shot__button" type="button" data-shot data-caption="Every event type" aria-label="Open screenshot: Every event type">
+                <img
+                  src="https://raw.githubusercontent.com/SufficientlySecure/birthday-calendar/main/metadata/en-US/images/phoneScreenshots/02.png"
+                  width="652"
+                  height="1382"
+                  alt="Event type preferences including birthdays, anniversaries, and custom events"
+                />
+                <span class="hero-shot__zoom" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="6.5" />
+                    <path d="m16 16 4.5 4.5M11 8.5v5M8.5 11h5" />
+                  </svg>
+                </span>
+              </button>
             </figure>
 
           </div>
@@ -413,6 +437,7 @@
           <section
             class="shots-viewport"
             data-gallery
+            data-lightbox-group
             data-carousel-viewport
             tabindex="0"
             aria-label="Screenshot gallery — scroll horizontally"

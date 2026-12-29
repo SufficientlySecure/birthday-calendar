@@ -720,6 +720,53 @@ figure {
   border-radius: 23px;
 }
 
+.hero-shot__button {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 23px;
+  background: none;
+  cursor: zoom-in;
+}
+
+.hero-shot__button:focus-visible {
+  outline: 3px solid var(--green-600);
+  outline-offset: 2px;
+}
+
+.hero-shot__zoom {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--forest-800);
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s var(--ease);
+}
+
+.hero-shot__zoom svg {
+  width: 15px;
+  height: 15px;
+}
+
+.hero-shot__button:hover .hero-shot__zoom,
+.hero-shot__button:focus-visible .hero-shot__zoom {
+  opacity: 1;
+  transform: none;
+}
+
 .hero-shot--left {
   top: 19%;
   left: 0;
@@ -739,7 +786,7 @@ figure {
 .hero-shot--right {
   top: 21%;
   right: 0;
-  z-index: 2;
+  z-index: 4;
   width: 36.5%;
   transform: rotate(7deg);
 }

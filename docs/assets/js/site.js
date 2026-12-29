@@ -19,7 +19,7 @@
 
   if (!gallery) return;
 
-  const shotButtons = Array.from(gallery.querySelectorAll('[data-shot]'));
+  const shotButtons = Array.from(document.querySelectorAll('[data-shot]'));
   const viewport = gallery.matches('[data-carousel-viewport]')
     ? gallery
     : gallery.querySelector('[data-carousel-viewport]');
@@ -34,6 +34,7 @@
   const lightboxPrev = document.getElementById('lightboxPrev');
   const lightboxNext = document.getElementById('lightboxNext');
 
+  let activeShots = shotButtons;
   let currentIndex = -1;
   let lastFocused = null;
 
@@ -155,10 +156,10 @@
   const isLightboxOpen = () => lightbox.classList.contains('is-open');
 
   const updateLightbox = (index) => {
-    if (index < 0 || index >= shotButtons.length) return;
+    if (index < 0 || index >= activeShots.length) return;
 
     currentIndex = index;
-    const trigger = shotButtons[currentIndex];
+    const trigger = activeShots[currentIndex];
     const sourceImage = trigger.querySelector('img');
     const caption = trigger.dataset.caption || '';
 
@@ -168,15 +169,20 @@
     }
 
     if (lightboxCaption) lightboxCaption.textContent = caption;
-    if (lightboxCounter) lightboxCounter.textContent = `${currentIndex + 1} / ${shotButtons.length}`;
+    if (lightboxCounter) lightboxCounter.textContent = `${currentIndex + 1} / ${activeShots.length}`;
 
     lightboxPrev.disabled = currentIndex === 0;
-    lightboxNext.disabled = currentIndex === shotButtons.length - 1;
+    lightboxNext.disabled = currentIndex === activeShots.length - 1;
   };
 
-  const openLightbox = (index) => {
+  const openLightbox = (trigger) => {
+    const group = trigger.closest('[data-lightbox-group]');
+    activeShots = group
+      ? shotButtons.filter((button) => button.closest('[data-lightbox-group]') === group)
+      : shotButtons;
+
     lastFocused = document.activeElement;
-    updateLightbox(index);
+    updateLightbox(activeShots.indexOf(trigger));
     lightbox.classList.add('is-open');
     lightbox.removeAttribute('inert');
     lightbox.setAttribute('aria-hidden', 'false');
@@ -199,8 +205,8 @@
     }
   };
 
-  shotButtons.forEach((button, index) => {
-    button.addEventListener('click', () => openLightbox(index));
+  shotButtons.forEach((button) => {
+    button.addEventListener('click', () => openLightbox(button));
   });
 
   lightboxClose.addEventListener('click', closeLightbox);
@@ -210,7 +216,7 @@
   });
 
   lightboxNext.addEventListener('click', () => {
-    if (currentIndex < shotButtons.length - 1) updateLightbox(currentIndex + 1);
+    if (currentIndex < activeShots.length - 1) updateLightbox(currentIndex + 1);
   });
 
   lightbox.addEventListener('click', (event) => {
@@ -232,7 +238,7 @@
       return;
     }
 
-    if (event.key === 'ArrowRight' && currentIndex < shotButtons.length - 1) {
+    if (event.key === 'ArrowRight' && currentIndex < activeShots.length - 1) {
       event.preventDefault();
       updateLightbox(currentIndex + 1);
       return;
