@@ -1,32 +1,32 @@
-Birthday Adapter brings birthdays, anniversaries, and other events from your contacts to your Android calendars. Unlike other apps, it creates a dedicated calendar within your system, so you can view all your contact dates alongside your daily schedule in your favorite calendar app.
+Birthday Adapter importa compleanni, anniversari e altri eventi dai tuoi contatti nei calendari Android. A differenza di altre applicazioni, crea un calendario dedicato all'interno del sistema, consentendoti così di visualizzare tutte le date dei tuoi contatti insieme ai tuoi impegni quotidiani nell'app di calendario che preferisci.
 
-FEATURES
-* Address Book Based: Store birthdays directly in your contacts - no manual lists to maintain or duplicate entries to manage.
-* Filtering: Choose which accounts or contact groups you want to see in your calendar.
-* Integration: See your contacts' birthdays directly in your favorite calendar app, organized in a separate calendar that you can show, hide, or view alongside your daily schedule whenever you want.
-* Age Display: With the age automatically being added to every event, you always know which milestone is ahead.
-* Beyond Birthdays: Sync any custom-labeled date from your address book - perfect for keeping track of your contacts' anniversaries or their children’s and partners' birthdays.
-* Reminders: Set as many reminders as you need for your events.
-* Jubilee Markers: Spot major milestones and big anniversaries.
-* Customization: Tailor event titles to your liking and choose which event types should trigger a notification.
-* Personalization: Use the color picker to style your birthday calendar to match your personal preference.
-* Background Sync: Your calendar stays in sync with regular updates in the background.
+CARATTERISTICHE
+* Basato sulla rubrica: Salva i compleanni direttamente nei tuoi contatti; non dovrai più gestire elenchi manuali o voci duplicate.
+* Filtri: Scegli quali account o gruppi di contatti visualizzare nel tuo calendario.
+* Integrazione: Visualizza i compleanni dei tuoi contatti direttamente nella tua app di calendario preferita, organizzati in un calendario dedicato che puoi mostrare, nascondere o consultare insieme ai tuoi impegni quotidiani, ogni volta che vuoi.
+* Indicazione dell'età: L'età viene aggiunta automaticamente a ogni evento, così saprai sempre quale traguardo si avvicina.
+* Oltre i compleanni: Sincronizza qualsiasi data personalizzata presente nella tua rubrica; è l'ideale per tenere traccia di anniversari, oppure dei compleanni dei figli o dei partner dei tuoi contatti.
+* Promemoria: Imposta tutti i promemoria di cui hai bisogno per i tuoi eventi.
+* Segnalazione di traguardi importanti: Individua facilmente le tappe fondamentali e gli anniversari più significativi.
+* Personalizzazione: Modifica i titoli degli eventi come preferisci e scegli per quali tipologie di evento ricevere una notifica.
+* Stile personalizzato: Usa il selettore di colori per adattare l'aspetto del tuo calendario dei compleanni alle tue preferenze.
+* Sincronizzazione in background: Il tuo calendario rimane sempre aggiornato grazie a una sincronizzazione automatica in background.
 
-PROBLEMS
-If you have problems with this app, please report them on the following website:
+PROBLEMI
+Se riscontri problemi con questa app, segnalali sul seguente sito web:
 https://github.com/SufficientlySecure/birthday-calendar/issues
 
-TRANSLATIONS
-Help translating Birthday Adapter on https://hosted.weblate.org/engage/birthday-adapter/
+TRADUZIONI
+Aiuta a tradurre Birthday Adapter su https://hosted.weblate.org/engage/birthday-adapter/
 
-SOURCE CODE
+CODICE SORGENTE
 https://github.com/SufficientlySecure/birthday-calendar
 
-LICENSE
+LICENZA
 GPLv3
 
-KEYWORDS
-birthday calendar, birthday adapter, calendar integration, birthdays, events, special dates
+PAROLE CHIAVE
+calendario dei compleanni, adattatore per compleanni, integrazione calendario, compleanni, eventi, date speciali
 
-OPEN SOURCE ALTERNATIVE TO
+ALTERNTIVA OPEN SOURCE A
 EboBirthday, Birthdays, TKBirthdayReminder, Birthday Widget
