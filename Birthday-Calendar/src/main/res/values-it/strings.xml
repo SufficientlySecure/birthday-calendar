@@ -178,4 +178,5 @@
     <string name="pref_additional_reminders_category">Promemoria aggiuntivi del gruppo</string>
     <string name="pref_additional_reminders_group_title">Nome Gruppo Contatti</string>
     <string name="pref_additional_reminders_group_description">Indica un gruppo di contatti a cui inviare promemoria aggiuntivi, ad esempio per coloro che necessitano di ricevere un regalo in anticipo. Assicurati che i contatti selezionati facciano parte di quel gruppo.</string>
+    <string name="pref_jubilee_enable_summary">Aggiungi un indicatore per evidenziare le date importanti (ad esempio il 30°, il 40°, il 50° anniversario), così da individuarle più facilmente nel tuo calendario.</string>
 </resources>
