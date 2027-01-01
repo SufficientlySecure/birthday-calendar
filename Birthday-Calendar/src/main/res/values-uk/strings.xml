@@ -165,14 +165,14 @@
     <string name="restart_onboarding">Перезавантажити</string>
     <string name="summary_placeholder_firstname">Іван</string>
     <string name="summary_placeholder_lastname">Іванов</string>
-    <string name="summary_placeholder_custom_label">Перше побачення</string>
+    <string name="summary_placeholder_custom_label">народження Дитини Мії</string>
     <string name="event_title_custom_with_age">{NAME}: {LABEL} ({AGE})</string>
     <string name="event_title_custom_without_age">{NAME}: {LABEL}</string>
     <string name="pref_title_enable_summary">Персоналізуйте назву записів окремими форматами, яколи вам відомий, або ні, рік події.</string>
     <string name="pref_title_summary_custom_without_age">Введіть {NAME} чи {FIRSTNAME} для запису контакту, та {LABEL} для власної мітки події.</string>
     <string name="pref_title_summary_custom_with_age">Введіть {NAME} чи {FIRSTNAME} для запису контакту, {LABEL} для власної мітки події, та {AGE} для віку.</string>
     <string name="pref_name_format_summary">Змінити відображення імені з \"Ім\'я Прізвище\" на \"Прізвище, Ім\'я\"</string>
-    <string name="pref_jubilee_years_title">Річниця Ювілею</string>
+    <string name="pref_jubilee_years_title">Визначні Дати</string>
     <string name="pref_jubilee_years_description">Події цих віків будуть виділені спеціальною іконкою. Введіть список років через кому.</string>
     <string name="premium_feat_sync_summary">Будьте певні що ваш календар завжди автоматично оновлений.</string>
     <string name="premium_feat_jubilee_summary">Виділяти особливі події, як то 18й чи 50й день народження.</string>
@@ -203,4 +203,9 @@
         <item quantity="many">%d днів до</item>
         <item quantity="other">%d days before</item>
     </plurals>
+    <string name="pref_jubilee_icon_title">Іконка визначної дати</string>
+    <string name="pref_jubilee_icon_dialog_message">Оберіть чи додайте іконку/емодзі для визначних дат.</string>
+    <string name="pref_jubilee_icon_custom_label">Власна іконка чи емодзі</string>
+    <string name="pref_jubilee_enable_summary">Додайте маркер, щоб виділити визначні дати (н.п 30річча, 40річча, 50річча), заробивши їх помітнішими в календарі.</string>
+    <string name="pref_jubilee_enable_title">Виділити визначні дати</string>
 </resources>
