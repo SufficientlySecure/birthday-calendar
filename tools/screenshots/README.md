@@ -1,6 +1,6 @@
 # Automated Screenshots & Layout Engine
 
-This directory contains the automated toolchain for capturing and post-processing App Store phone screenshots across multiple languages (`de-DE`, `en-US`, `fr-FR`). It is intentionally kept outside `metadata/`, which contains only the store metadata itself.
+This directory contains the automated toolchain for capturing and post-processing App Store phone screenshots across multiple languages (`de-DE`, `en-US`, `fr-FR`, `it-IT`). It is intentionally kept outside `metadata/`, which contains only the store metadata itself.
 
 ---
 

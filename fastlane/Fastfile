@@ -1,7 +1,7 @@
 default_platform(:android)
 
 RAW_SCREENSHOT_DIRECTORY = "tmp/screenshots"
-DEFAULT_SCREENSHOT_LOCALES = ["de-DE", "en-US", "fr-FR"].freeze
+DEFAULT_SCREENSHOT_LOCALES = ["de-DE", "en-US", "fr-FR", "it-IT"].freeze
 SCREENSHOT_SCRIPT = File.expand_path("../tools/screenshots/process_screenshots.py", __dir__)
 
 platform :android do

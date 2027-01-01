@@ -79,7 +79,7 @@ SLIDE_STYLES = {
 }
 
 SLIDE_NUMBERS = ["01", "02", "03", "04", "05", "06", "07", "08"]
-DEFAULT_LOCALES = ["en-US", "de-DE", "fr-FR"]
+DEFAULT_LOCALES = ["en-US", "de-DE", "fr-FR", "it-IT"]
 
 # Store headline typography. Keep enough room below the headline for the
 # phone mockup while letting translations wrap instead of shrinking too far.
@@ -1272,7 +1272,7 @@ def main(argv=None) -> int:
         "--locales",
         nargs="+",
         default=DEFAULT_LOCALES,
-        help="Locales to render (default: en-US de-DE fr-FR)",
+        help="Locales to render (default: en-US de-DE fr-FR it-IT)",
     )
     parser.add_argument(
         "--output-root",
