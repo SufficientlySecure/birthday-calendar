@@ -1,0 +1,32 @@
+Birthday Adapter importa compleanni, anniversari e altri eventi dai tuoi contatti nei calendari Android. A differenza di altre applicazioni, crea un calendario dedicato all'interno del sistema, consentendoti così di visualizzare tutte le date dei tuoi contatti insieme ai tuoi impegni quotidiani nell'app di calendario che preferisci.
+
+CARATTERISTICHE
+* Basato sulla rubrica: Salva i compleanni direttamente nei tuoi contatti; non dovrai più gestire elenchi manuali o voci duplicate.
+* Filtri: Scegli quali account o gruppi di contatti visualizzare nel tuo calendario.
+* Integrazione: Visualizza i compleanni dei tuoi contatti direttamente nella tua app di calendario preferita, organizzati in un calendario dedicato che puoi mostrare, nascondere o consultare insieme ai tuoi impegni quotidiani, ogni volta che vuoi.
+* Indicazione dell'età: L'età viene aggiunta automaticamente a ogni evento, così saprai sempre quale traguardo si avvicina.
+* Oltre i compleanni: Sincronizza qualsiasi data personalizzata presente nella tua rubrica; è l'ideale per tenere traccia di anniversari, oppure dei compleanni dei figli o dei partner dei tuoi contatti.
+* Promemoria: Imposta tutti i promemoria di cui hai bisogno per i tuoi eventi.
+* Segnalazione di traguardi importanti: Individua facilmente le tappe fondamentali e gli anniversari più significativi.
+* Personalizzazione: Modifica i titoli degli eventi come preferisci e scegli per quali tipologie di evento ricevere una notifica.
+* Stile personalizzato: Usa il selettore di colori per adattare l'aspetto del tuo calendario dei compleanni alle tue preferenze.
+* Sincronizzazione in background: Il tuo calendario rimane sempre aggiornato grazie a una sincronizzazione automatica in background.
+
+PROBLEMI
+Se riscontri problemi con questa app, segnalali sul seguente sito web:
+https://github.com/SufficientlySecure/birthday-calendar/issues
+
+TRADUZIONI
+Aiuta a tradurre Birthday Adapter su https://hosted.weblate.org/engage/birthday-adapter/
+
+CODICE SORGENTE
+https://github.com/SufficientlySecure/birthday-calendar
+
+LICENZA
+GPLv3
+
+PAROLE CHIAVE
+calendario dei compleanni, adattatore per compleanni, integrazione calendario, compleanni, eventi, date speciali
+
+ALTERNTIVA OPEN SOURCE A
+EboBirthday, Birthdays, TKBirthdayReminder, Birthday Widget

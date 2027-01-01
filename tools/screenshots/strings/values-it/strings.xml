@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screenshot_title_01">Aggiunge gli *eventi dei tuoi contatti* alla tua app calendario.</string>
+    <string name="screenshot_title_02">Supporta *tutti gli eventi* dei tuoi contatti.</string>
+    <string name="screenshot_title_03">*Compatibile* con tutte le app di calendario.</string>
+    <string name="screenshot_title_04">*Filtra* gli eventi per account e *gruppo di contatti.*</string>
+    <string name="screenshot_title_05">Aggiungi *promemoria*, tanti quanti ne servono.</string>
+    <string name="screenshot_title_06">Personalizza le tue *etichette per eventi.*</string>
+    <string name="screenshot_title_07">Individua rapidamente le *tappe fondamentali*.</string>
+    <string name="screenshot_title_08">*I tuoi dati* rimangono sul tuo dispositivo.</string>
+    <string name="screenshot_sample_birthday_with_age">🎂 Oggi {NAME} compie {AGE} anni</string>
+    <string name="screenshot_account_davx_title">Rubrica DAVx5</string>
+    <string name="screenshot_account_counters">{CONTACTS} contatti, {BIRTHDAYS} compleanni</string>
+</resources>
