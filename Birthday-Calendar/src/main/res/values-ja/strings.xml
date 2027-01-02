@@ -67,4 +67,6 @@
     <string name="pref_buy_full">完全バージョンを購入するためGoogle Playを開く…</string>
     <string name="event_title_birthday_with_age">{NAME}: 誕生日 ({AGE} 歳)</string>
     <string name="event_title_birthday_without_age">{NAME}: 誕生日</string>
+    <string name="pref_calendar_open">カレンダーアプリを開く</string>
+    <string name="permission_read_contacts_denied">連絡先へのアクセス権限が許可されていないため、アカウント情報を取得できません。</string>
 </resources>
